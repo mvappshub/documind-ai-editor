@@ -28,6 +28,7 @@
 - page break parity: acceptable for MVP baseline after Day 4 fix
 - major mismatches count: 0 critical page-count mismatches in fixture thresholds (10/10 pass)
 - layout shell checks: 10/10 fixtures passed automated header/footer shell + sequential page-number checks
+- PDF text checks: 10/10 fixtures passed footer token presence + PDF page-count checks
 
 ## findings
 
@@ -37,6 +38,7 @@
 4. Capture mode now hides top app chrome and sidebar, producing clean layout-only artifacts.
 5. Corpus now covers 10 fixture documents including structured, list-heavy, table-heavy, and longer flow text.
 6. Added layout evidence depth in parity JSON (`layoutChecks`, `pageMeta`) for each fixture.
+7. Added PDF text extraction checks (`pdfTextChecks`) to verify footer tokens in exported PDFs.
 
 ## manual visual checklist (2026-02-14)
 
@@ -74,6 +76,6 @@
 
 ## recommended fixes
 
-1. Add PDF text extraction for footer/header token verification.
-2. Continue M2 hardening for preflight precision on real user documents.
+1. Continue M2 hardening for preflight precision on real user documents.
+2. Extend PDF checks from token presence to strict per-page mapping.
 3. Keep `test:parity:stability` as release candidate gate.

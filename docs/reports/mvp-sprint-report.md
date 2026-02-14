@@ -36,6 +36,7 @@
 26. Tuned preflight signal quality (ignore short blocks + per-page/type issue caps).
 27. Added page-break hardening in paged preview (`keep-with-next`, `keep-together`) for headings, captions, tables, lists, and block quotes.
 28. Added full-corpus stability gate (`test:parity:stability`) and verified no unstable fixtures across 3 runs.
+29. Added PDF text extraction checks for page-number footer tokens in parity automation.
 
 ## not delivered
 
@@ -59,6 +60,6 @@
 
 ## next actions (max 5)
 
-1. Add PDF text extraction for footer/header token verification.
-2. Start backlog triage for top 3 preflight false-positive cases from real user docs.
-3. Harden AI text-to-layout operations toward deterministic sectioning rules.
+1. Start backlog triage for top 3 preflight false-positive cases from real user docs.
+2. Harden AI text-to-layout operations toward deterministic sectioning rules.
+3. Extend PDF checks from token presence to strict per-page mapping.

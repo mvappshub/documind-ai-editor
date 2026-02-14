@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:4173';
 const START_SERVER = process.env.START_SERVER !== '0';
@@ -82,6 +83,48 @@ const collectLayoutChecks = (pageMeta) => {
     footerZonePresentOnAllPages: pageMeta.every((page) => page.hasFooter),
     pageNumbersDetected: pageNumbers.length,
     pageNumbersSequential,
+  };
+};
+
+const extractPdfText = async (pdfPath) => {
+  const bytes = await fs.readFile(pdfPath);
+  const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes), disableWorker: true });
+  const pdf = await loadingTask.promise;
+
+  const pageTexts = [];
+  for (let pageIndex = 1; pageIndex <= pdf.numPages; pageIndex += 1) {
+    const page = await pdf.getPage(pageIndex);
+    const textContent = await page.getTextContent();
+    const text = textContent.items
+      .map((item) => (typeof item.str === 'string' ? item.str : ''))
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    pageTexts.push(text);
+  }
+
+  return {
+    pageCount: pdf.numPages,
+    allText: pageTexts.join(' ').replace(/\s+/g, ' ').trim(),
+    pageTexts,
+  };
+};
+
+const collectPdfTokenChecks = (pdfText, pageMeta) => {
+  const footerTokens = Array.from(
+    new Set(
+      pageMeta
+        .map((page) => (page.footerRight || '').trim())
+        .filter((token) => token.length > 0)
+    )
+  );
+
+  const matchedFooterTokens = footerTokens.filter((token) => pdfText.allText.includes(token));
+  return {
+    footerTokens,
+    matchedFooterTokens,
+    allFooterTokensFound: footerTokens.every((token) => pdfText.allText.includes(token)),
+    pdfPageCount: pdfText.pageCount,
   };
 };
 
@@ -165,6 +208,10 @@ const run = async () => {
           await page.pdf({ path: pdfPath, format: 'A4', printBackground: true });
         }
 
+        const pdfTextChecks = shouldCaptureArtifacts
+          ? collectPdfTokenChecks(await extractPdfText(pdfPath), pageMeta)
+          : null;
+
         const result = {
           fixture,
           url,
@@ -172,6 +219,7 @@ const run = async () => {
           expectedRange,
           parityStatus: inRange ? 'pass' : 'review-needed',
           layoutChecks,
+          pdfTextChecks,
           pageMeta,
           screenshotPath: shouldCaptureArtifacts ? path.relative(process.cwd(), screenshotPath) : null,
           pdfPath: shouldCaptureArtifacts ? path.relative(process.cwd(), pdfPath) : null,
