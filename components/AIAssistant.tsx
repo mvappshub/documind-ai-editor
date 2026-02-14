@@ -50,8 +50,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-gray-200 flex flex-col max-h-[80vh]">
+    <aside className="h-full w-[380px] bg-white border-l border-gray-200 flex flex-col shadow-sm">
       <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-emerald-50 to-white">
         <div className="flex items-center gap-2 text-emerald-700 font-semibold">
           <Sparkles className="w-5 h-5" />
@@ -105,8 +104,6 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
       <div className="p-3 bg-gray-50 border-t border-gray-200 text-xs text-gray-500">
         Shortcut: `Ctrl+K` otevře asistenta.
       </div>
-      </div>
-      <button aria-label="Close AI panel" onClick={onClose} className="fixed inset-0 -z-10"></button>
-    </div>
+    </aside>
   );
 };

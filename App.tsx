@@ -322,7 +322,7 @@ User request: ${customPrompt || ''}`;
         </div>
 
         {/* AI Command Panel */}
-        <div className={`no-print print:hidden ${isCaptureMode ? 'hidden' : ''}`}>
+        <div className={`no-print print:hidden h-full shrink-0 ${isCaptureMode ? 'hidden' : ''}`}>
           <AIAssistant 
             isOpen={isAIOpen} 
             onClose={() => setIsAIOpen(false)} 
@@ -330,16 +330,6 @@ User request: ${customPrompt || ''}`;
             isLoading={isLoading}
           />
         </div>
-        
-        {/* Loading Overlay */}
-        {isLoading && (
-          <div className="no-print absolute inset-0 bg-white/50 backdrop-blur-sm z-40 flex items-center justify-center print:hidden">
-            <div className="bg-white p-6 rounded-xl shadow-xl flex flex-col items-center gap-3">
-              <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-600 border-t-transparent"></div>
-              <p className="text-gray-600 font-medium">Processing...</p>
-            </div>
-          </div>
-        )}
       </main>
 
       {showPreflight && preflightIssues.length > 0 && (
