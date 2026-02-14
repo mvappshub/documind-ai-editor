@@ -111,7 +111,14 @@ export const Editor: React.FC<EditorProps> = ({ value, onChange, readOnly = fals
           formats={formats}
           readOnly={readOnly}
           className="h-full border-none print:min-h-0"
-          style={{ minHeight: mm(A4_LAYOUT.pageHeightMm) }}
+          style={{
+            minHeight: mm(A4_LAYOUT.pageHeightMm),
+            '--a4-page-height': mm(A4_LAYOUT.pageHeightMm),
+            '--a4-margin-top': mm(A4_LAYOUT.marginTopMm),
+            '--a4-margin-bottom': mm(A4_LAYOUT.marginBottomMm),
+            '--a4-margin-left': mm(A4_LAYOUT.marginLeftMm),
+            '--a4-margin-right': mm(A4_LAYOUT.marginRightMm),
+          } as React.CSSProperties}
         />
       </div>
       <style>{`
@@ -131,9 +138,28 @@ export const Editor: React.FC<EditorProps> = ({ value, onChange, readOnly = fals
         .ql-container.ql-snow {
           border: none !important;
         }
+        .document-paper .ql-editor {
+          min-height: var(--a4-page-height);
+          padding: var(--a4-margin-top) var(--a4-margin-right) var(--a4-margin-bottom) var(--a4-margin-left) !important;
+          line-height: 1.6;
+          background-image:
+            repeating-linear-gradient(
+              to bottom,
+              transparent 0,
+              transparent calc(var(--a4-page-height) - 1px),
+              #cbd5e1 calc(var(--a4-page-height) - 1px),
+              #cbd5e1 var(--a4-page-height)
+            );
+          background-attachment: local;
+          background-origin: content-box;
+          background-clip: content-box;
+        }
         @media print {
           .ql-toolbar.ql-snow {
             display: none !important;
+          }
+          .document-paper .ql-editor {
+            background-image: none !important;
           }
         }
       `}</style>

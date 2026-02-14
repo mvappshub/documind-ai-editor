@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Editor } from './components/Editor';
-import { PagedA4Preview } from './components/PagedA4Preview';
 import { AIAssistant } from './components/AIAssistant';
 import { generateAIContent } from './services/geminiService';
 import { markdownToHtml } from './utils/markdownToHtml';
@@ -10,53 +9,8 @@ import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './
 import { suggestionForIssueType } from './utils/preflightSuggestions';
 import { applyHeadingPageEndFix } from './utils/preflightAutoFix';
 import { AIActionType } from './types';
-import { DEFAULT_PAGED_LAYOUT_POLICY, type PagedLayoutPolicy } from './types/pagedPolicy';
 import { PROMPTS } from './constants';
-import { AlertTriangle, CheckCircle2, Eye, FileUp, Sparkles, Download, FileText, ChevronDown, Pencil, Printer, Ruler } from 'lucide-react';
-
-type LayoutPreset = 'book' | 'article' | 'academic';
-
-const PAGED_LAYOUT_PRESETS: Record<LayoutPreset, { label: string; policy: PagedLayoutPolicy }> = {
-  book: {
-    label: 'Book',
-    policy: {
-      ...DEFAULT_PAGED_LAYOUT_POLICY,
-      showHeaderOnFirstPage: false,
-      showFooterOnFirstPage: true,
-      pageNumberFormat: 'roman-lower',
-      leftHeaderTemplate: '{title}',
-      rightHeaderTemplate: '',
-      leftFooterTemplate: '',
-      rightFooterTemplate: '{page}',
-    },
-  },
-  article: {
-    label: 'Article',
-    policy: {
-      ...DEFAULT_PAGED_LAYOUT_POLICY,
-      showHeaderOnFirstPage: false,
-      showFooterOnFirstPage: true,
-      pageNumberFormat: 'arabic',
-      leftHeaderTemplate: '',
-      rightHeaderTemplate: '',
-      leftFooterTemplate: 'DocuMind Layout Preview',
-      rightFooterTemplate: '{page}',
-    },
-  },
-  academic: {
-    label: 'Academic',
-    policy: {
-      ...DEFAULT_PAGED_LAYOUT_POLICY,
-      showHeaderOnFirstPage: true,
-      showFooterOnFirstPage: true,
-      pageNumberFormat: 'arabic',
-      leftHeaderTemplate: '{title}',
-      rightHeaderTemplate: 'Page {page}',
-      leftFooterTemplate: '',
-      rightFooterTemplate: '{page}',
-    },
-  },
-};
+import { AlertTriangle, CheckCircle2, FileUp, Sparkles, Download, FileText, ChevronDown, Printer, Ruler } from 'lucide-react';
 
 const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
@@ -79,22 +33,13 @@ const App: React.FC = () => {
     minLinesPerFragment: 2,
     minLinesAfterHeading: 2,
   });
-  const [layoutMode, setLayoutMode] = useState<'edit' | 'paged'>('paged');
-  const [pagedPolicy, setPagedPolicy] = useState<PagedLayoutPolicy>(DEFAULT_PAGED_LAYOUT_POLICY);
-  const [layoutPreset, setLayoutPreset] = useState<LayoutPreset>('article');
-  const [showLayoutSettings, setShowLayoutSettings] = useState<boolean>(true);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const mode = params.get('mode');
     const fixture = params.get('fixture');
     const captureMode = params.get('capture') === '1';
-
-    if (mode === 'paged') {
-      setLayoutMode('paged');
-    }
 
     if (captureMode) {
       setIsAIOpen(false);
@@ -151,7 +96,6 @@ const App: React.FC = () => {
 
       setContent(html || '<p></p>');
       setFileName(file.name);
-      setLayoutMode('paged');
     } catch (error) {
       console.error("Error reading file:", error);
       alert("Failed to read the file.");
@@ -217,7 +161,6 @@ Task: ${customPrompt || ''}`;
         setContent(prev => summaryHtml + prev);
       } else {
         setContent(nextHtml);
-        setLayoutMode('paged');
       }
 
     } catch (error) {
@@ -225,11 +168,6 @@ Task: ${customPrompt || ''}`;
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleLayoutPresetChange = (preset: LayoutPreset) => {
-    setLayoutPreset(preset);
-    setPagedPolicy(PAGED_LAYOUT_PRESETS[preset].policy);
   };
 
   const handleApplyHeadingFix = (issue: PreflightIssue) => {
@@ -343,129 +281,14 @@ Task: ${customPrompt || ''}`;
           </button>
 
           <button
-            onClick={() => setLayoutMode((prev) => (prev === 'edit' ? 'paged' : 'edit'))}
-            className="no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition-colors"
-            title="Switch between editor and paged layout preview"
+            className="no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border border-emerald-200 text-emerald-700 bg-emerald-50"
+            title="Unified write mode"
+            disabled
           >
-            {layoutMode === 'edit' ? <Eye className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
-            <span className="hidden sm:inline">{layoutMode === 'edit' ? 'Paged Preview' : 'Edit Mode'}</span>
+            <span className="hidden sm:inline">Unified Write Mode</span>
           </button>
         </div>
         </header>
-      )}
-
-      {!isCaptureMode && layoutMode === 'paged' && (
-        <div className="no-print px-4 py-3 border-b border-gray-200 bg-white text-sm">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="text-xs uppercase tracking-wide text-gray-500 font-semibold">Layout settings</span>
-              <label className="flex items-center gap-2 text-gray-700">
-                Preset
-                <select
-                  value={layoutPreset}
-                  onChange={(e) => handleLayoutPresetChange(e.target.value as LayoutPreset)}
-                  className="px-2 py-1 border border-gray-300 rounded bg-white"
-                >
-                  {(Object.entries(PAGED_LAYOUT_PRESETS) as [LayoutPreset, { label: string }][]).map(([key, value]) => (
-                    <option key={key} value={key}>{value.label}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setLayoutPreset('article');
-                  setPagedPolicy(DEFAULT_PAGED_LAYOUT_POLICY);
-                }}
-                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
-              >
-                Reset default
-              </button>
-              <button
-                onClick={() => setShowLayoutSettings((prev) => !prev)}
-                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
-              >
-                {showLayoutSettings ? 'Hide' : 'Show'}
-              </button>
-            </div>
-          </div>
-
-          {showLayoutSettings && (
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-              <label className="flex items-center gap-2 text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={pagedPolicy.showHeader}
-                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeader: e.target.checked }))}
-                />
-                Header
-              </label>
-
-              <label className="flex items-center gap-2 text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={pagedPolicy.showHeaderOnFirstPage}
-                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeaderOnFirstPage: e.target.checked }))}
-                />
-                Header on first page
-              </label>
-
-              <label className="flex items-center gap-2 text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={pagedPolicy.showFooter}
-                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooter: e.target.checked }))}
-                />
-                Footer
-              </label>
-
-              <label className="flex items-center gap-2 text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={pagedPolicy.showFooterOnFirstPage}
-                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooterOnFirstPage: e.target.checked }))}
-                />
-                Footer on first page
-              </label>
-
-              <label className="flex items-center gap-2 text-gray-700">
-                Start page
-                <input
-                  type="number"
-                  min={1}
-                  value={pagedPolicy.startPageNumber}
-                  onChange={(e) =>
-                    setPagedPolicy((p) => ({
-                      ...p,
-                      startPageNumber: Number.isFinite(Number(e.target.value)) ? Math.max(1, Number(e.target.value)) : 1,
-                    }))
-                  }
-                  className="w-16 px-2 py-1 border border-gray-300 rounded"
-                />
-              </label>
-
-              <label className="flex items-center gap-2 text-gray-700">
-                Number format
-                <select
-                  value={pagedPolicy.pageNumberFormat}
-                  onChange={(e) =>
-                    setPagedPolicy((p) => ({
-                      ...p,
-                      pageNumberFormat: e.target.value as PagedLayoutPolicy['pageNumberFormat'],
-                    }))
-                  }
-                  className="px-2 py-1 border border-gray-300 rounded bg-white"
-                >
-                  <option value="arabic">1, 2, 3</option>
-                  <option value="roman-lower">i, ii, iii</option>
-                  <option value="roman-upper">I, II, III</option>
-                </select>
-              </label>
-            </div>
-          )}
-        </div>
       )}
 
       {/* Main Workspace */}
@@ -473,19 +296,11 @@ Task: ${customPrompt || ''}`;
         
         {/* Editor Area */}
         <div className={`print-area flex-1 overflow-y-auto transition-all duration-300 ${isAIOpen ? 'mr-80' : ''} print:mr-0`}>
-          {layoutMode === 'edit' ? (
-            <Editor
-              value={content}
-              onChange={setContent}
-              readOnly={isLoading}
-            />
-          ) : (
-            <PagedA4Preview
-              html={content}
-              title={fileName.replace(/\.(docx|doc|txt)$/i, '')}
-              policy={pagedPolicy}
-            />
-          )}
+          <Editor
+            value={content}
+            onChange={setContent}
+            readOnly={isLoading}
+          />
         </div>
 
         {/* AI Sidebar */}
@@ -509,7 +324,7 @@ Task: ${customPrompt || ''}`;
         )}
       </main>
 
-      {showPreflight && layoutMode === 'edit' && (
+      {showPreflight && (
         <aside className="no-print fixed left-4 bottom-4 z-40 w-[360px] max-h-[50vh] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
             <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">

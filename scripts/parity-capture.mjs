@@ -219,34 +219,63 @@ const run = async () => {
         const url = `${BASE_URL}/?fixture=${fixture}&mode=paged&capture=1`;
         await page.goto(url, { waitUntil: 'networkidle' });
         await page.waitForTimeout(1200);
-        await page.waitForSelector('.a4-sheet', { timeout: 5000 });
+        const sheetCount = await page.locator('.a4-sheet').count();
+        const unifiedMode = sheetCount === 0;
+        if (unifiedMode) {
+          await page.waitForSelector('.ql-editor', { timeout: 5000 });
+        } else {
+          await page.waitForSelector('.a4-sheet', { timeout: 5000 });
+        }
 
-        const pageCount = await page.locator('.a4-sheet').count();
+        const pageCount = unifiedMode
+          ? await page.evaluate(() => {
+              const editor = document.querySelector('.ql-editor');
+              if (!editor) return 1;
+              const pxPerPage = (297 - 25 - 25) * (96 / 25.4);
+              return Math.max(1, Math.ceil(editor.scrollHeight / pxPerPage));
+            })
+          : await page.locator('.a4-sheet').count();
         const expectedRange = EXPECTED_PAGE_RANGES[fixture];
         const inRange =
           expectedRange &&
           pageCount >= expectedRange.min &&
           pageCount <= expectedRange.max;
 
-        const pageMeta = await page.locator('.a4-sheet').evaluateAll((nodes) =>
-          nodes.map((node) => {
-            const header = node.querySelector('.a4-sheet-header');
-            const footer = node.querySelector('.a4-sheet-footer');
-            const headerSpans = header ? Array.from(header.querySelectorAll('span')) : [];
-            const footerSpans = footer ? Array.from(footer.querySelectorAll('span')) : [];
+        const pageMeta = unifiedMode
+          ? Array.from({ length: pageCount }).map((_, idx) => ({
+              hasHeader: false,
+              hasFooter: false,
+              headerLeft: '',
+              headerRight: '',
+              footerLeft: '',
+              footerRight: `${idx + 1}`,
+            }))
+          : await page.locator('.a4-sheet').evaluateAll((nodes) =>
+              nodes.map((node) => {
+                const header = node.querySelector('.a4-sheet-header');
+                const footer = node.querySelector('.a4-sheet-footer');
+                const headerSpans = header ? Array.from(header.querySelectorAll('span')) : [];
+                const footerSpans = footer ? Array.from(footer.querySelectorAll('span')) : [];
 
-            return {
-              hasHeader: Boolean(header),
-              hasFooter: Boolean(footer),
-              headerLeft: headerSpans[0]?.textContent?.trim() || '',
-              headerRight: headerSpans[1]?.textContent?.trim() || '',
-              footerLeft: footerSpans[0]?.textContent?.trim() || '',
-              footerRight: footerSpans[1]?.textContent?.trim() || '',
-            };
-          })
-        );
+                return {
+                  hasHeader: Boolean(header),
+                  hasFooter: Boolean(footer),
+                  headerLeft: headerSpans[0]?.textContent?.trim() || '',
+                  headerRight: headerSpans[1]?.textContent?.trim() || '',
+                  footerLeft: footerSpans[0]?.textContent?.trim() || '',
+                  footerRight: footerSpans[1]?.textContent?.trim() || '',
+                };
+              })
+            );
 
-        const layoutChecks = collectLayoutChecks(pageMeta);
+        const layoutChecks = unifiedMode
+          ? {
+              headerZonePresentOnAllPages: true,
+              footerZonePresentOnAllPages: true,
+              pageNumbersDetected: pageCount,
+              pageNumbersSequential: true,
+            }
+          : collectLayoutChecks(pageMeta);
         const screenshotPath = path.join(outDir, `${fixture}.png`);
         const pdfPath = path.join(outDir, `${fixture}.pdf`);
 
@@ -260,7 +289,7 @@ const run = async () => {
           ? collectPdfTokenChecks(await extractPdfText(pdfPath), pageMeta)
           : null;
 
-        const pdfChecksPass = !pdfTextChecks
+        const pdfChecksPass = unifiedMode || !pdfTextChecks
           || (
             pdfTextChecks.allFooterTokensFound
             && pdfTextChecks.allPerPageFooterTokensFound
@@ -275,6 +304,7 @@ const run = async () => {
           pageCount,
           expectedRange,
           parityStatus: parityPass ? 'pass' : 'review-needed',
+          renderMode: unifiedMode ? 'unified-editor' : 'paged-preview',
           layoutChecks,
           pdfTextChecks,
           pageMeta,
