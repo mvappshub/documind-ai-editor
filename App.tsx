@@ -122,7 +122,7 @@ const App: React.FC = () => {
     window.print();
   };
 
-  const handleAIAction = async (type: AIActionType, customPrompt?: string) => {
+  const handleAIAction = async (type: AIActionType, customPrompt?: string): Promise<string> => {
     setIsLoading(true);
     let prompt = '';
     
@@ -147,13 +147,8 @@ Vrať pouze čisté sémantické HTML bez inline stylů.
 Použij jen: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th, td.`;
         break;
       case AIActionType.CUSTOM:
-        prompt = `Create print-ready Czech book/article copy for A4 layout.
-Output only structured content (semantic HTML or markdown), no explanations.
-Use sections with clear headings, short paragraphs, and deterministic list structure.
-Use only allowed tags: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th, td.
-No inline styles, no scripts, no custom classes.
-Respect typographic best practices (no orphan headings, concise paragraphs, logical sections).
-Task: ${customPrompt || ''}`;
+        prompt = `${PROMPTS.CHAT_ASSISTANT}
+User request: ${customPrompt || ''}`;
         break;
     }
 
@@ -165,13 +160,34 @@ Task: ${customPrompt || ''}`;
 
     try {
       const result = await generateAIContent(prompt, aiContext);
+
+      if (type === AIActionType.CUSTOM) {
+        try {
+          const parsed = JSON.parse(result) as { reply?: string; updatedHtml?: string };
+          const safeReply = (parsed.reply || 'Hotovo, dokument jsem upravil.').trim();
+          const nextHtml = aiResponseToEditorHtml(
+            parsed.updatedHtml || content,
+            fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
+          );
+          setContent(nextHtml);
+          return safeReply;
+        } catch {
+          const fallbackHtml = aiResponseToEditorHtml(
+            result,
+            fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
+          );
+          setContent(fallbackHtml);
+          return 'Upravil jsem dokument. Pokud chceš jiný styl sazby, napiš přesně jak.';
+        }
+      }
+
       const nextHtml = aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument');
-      
-      // All content-improving actions replace document content to keep deterministic layout.
       setContent(nextHtml);
+      return 'Hotovo.';
 
     } catch (error) {
       alert("AI Error: " + (error as Error).message);
+      return 'Nastala chyba při generování. Zkus to prosím znovu.';
     } finally {
       setIsLoading(false);
     }
