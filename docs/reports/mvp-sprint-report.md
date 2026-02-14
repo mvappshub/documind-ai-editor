@@ -29,14 +29,15 @@
 19. Added paged policy presets (`Book`, `Article`, `Academic`) with one-click reset to defaults.
 20. Added hide/show toggle for advanced paged settings to reduce UI clutter.
 21. Added Day 7 gate acceptance checklist artifact (`docs/reports/mvp-gate-checklist.md`).
+22. Expanded fixture corpus from 5 to 10 docs and validated it in parity CI.
 
 ## not delivered
 
-1. Expand fixture corpus from 5 to 10 docs.
+1. Manual visual checklist evidence per fixture in parity report.
 
 ## key blockers
 
-1. No blocking issue for current Day 5 scope.
+1. No blocking issue for Day 7 closeout.
 
 ## technical notes
 
@@ -52,5 +53,5 @@
 ## next actions (max 5)
 
 1. Start M2 top-issue fixes (preflight precision, parity evidence depth).
-2. Expand fixture corpus from 5 to 10 docs.
-3. Add manual visual checklist evidence per fixture in parity report.
+2. Add manual visual checklist evidence per fixture in parity report.
+3. Verify performance sanity on long text fixture over repeated runs.

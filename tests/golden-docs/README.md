@@ -1,6 +1,6 @@
 # golden docs (mvp set)
 
-This folder documents the 5 fixtures used for MVP parity and workflow validation.
+This folder documents the 10 fixtures used for MVP parity and workflow validation.
 Runtime fixture files currently live in `public/golden-docs/` so they can be loaded by URL query params.
 
 ## required files
@@ -10,6 +10,11 @@ Runtime fixture files currently live in `public/golden-docs/` so they can be loa
 3. `doc-03-heading-dense.md`
 4. `doc-04-lists.md`
 5. `doc-05-table-near-break.md`
+6. `doc-06-structured-guide.md`
+7. `doc-07-checklist-heavy.md`
+8. `doc-08-academic-tone.md`
+9. `doc-09-table-report.md`
+10. `doc-10-long-flow.md`
 
 ## validation goals
 

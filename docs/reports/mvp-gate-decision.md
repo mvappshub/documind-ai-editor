@@ -34,14 +34,15 @@
 
 1. Add manual visual checklist per fixture (header/footer alignment, page-number consistency).
 2. Tune preflight precision to reduce false positives.
-3. Expand golden fixture corpus from 5 to 10 documents.
-4. Verify performance sanity on long text fixture with repeated parity runs.
-5. Start M2 fixes for top issues from parity/preflight findings.
+3. Verify performance sanity on long text fixture with repeated parity runs.
+4. Start M2 fixes for top issues from parity/preflight findings.
+5. Define M2 done criteria for parity evidence depth.
 
 Progress note:
 
 - CI parity gate is now implemented and passing on current fixture set.
 - Day 6 paged controls polish is implemented (presets + reset + compact settings panel).
+- Fixture corpus was expanded from 5 to 10 docs and parity CI remains green.
 
 ## if stop-and-reframe (next 5 actions)
 

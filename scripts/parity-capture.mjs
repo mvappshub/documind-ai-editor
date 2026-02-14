@@ -13,6 +13,11 @@ const FIXTURES = [
   'doc-03-heading-dense',
   'doc-04-lists',
   'doc-05-table-near-break',
+  'doc-06-structured-guide',
+  'doc-07-checklist-heavy',
+  'doc-08-academic-tone',
+  'doc-09-table-report',
+  'doc-10-long-flow',
 ];
 
 const EXPECTED_PAGE_RANGES = {
@@ -21,6 +26,11 @@ const EXPECTED_PAGE_RANGES = {
   'doc-03-heading-dense': { min: 1, max: 3 },
   'doc-04-lists': { min: 1, max: 2 },
   'doc-05-table-near-break': { min: 1, max: 2 },
+  'doc-06-structured-guide': { min: 1, max: 3 },
+  'doc-07-checklist-heavy': { min: 1, max: 3 },
+  'doc-08-academic-tone': { min: 1, max: 3 },
+  'doc-09-table-report': { min: 1, max: 3 },
+  'doc-10-long-flow': { min: 2, max: 5 },
 };
 
 const outDir = path.resolve('.snapshots/parity');
