@@ -1,0 +1,5 @@
+{
+  "name": "DocuMind AI Editor",
+  "description": "A modern, AI-powered rich text document editor capable of reading .docx files, smart editing with Gemini, and exporting content.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,304 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Editor } from './components/Editor';
+import { PagedA4Preview } from './components/PagedA4Preview';
+import { AIAssistant } from './components/AIAssistant';
+import { generateAIContent } from './services/geminiService';
+import { readDocxFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
+import { analyzePreflight, type PreflightIssue } from './utils/preflight';
+import { AIActionType } from './types';
+import { PROMPTS } from './constants';
+import { AlertTriangle, CheckCircle2, Eye, FileUp, Sparkles, Download, FileText, ChevronDown, Pencil, Printer, Ruler } from 'lucide-react';
+
+const App: React.FC = () => {
+  const [content, setContent] = useState<string>('<h1>Welcome to DocuMind</h1><p>Start typing or upload a .docx file to begin...</p>');
+  const [fileName, setFileName] = useState<string>('Untitled Document');
+  const [isAIOpen, setIsAIOpen] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
+  const [showPreflight, setShowPreflight] = useState<boolean>(true);
+  const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
+  const [layoutMode, setLayoutMode] = useState<'edit' | 'paged'>('edit');
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      const editorEl = document.querySelector('.ql-editor') as HTMLElement | null;
+      if (!editorEl) {
+        setPreflightIssues([]);
+        return;
+      }
+      setPreflightIssues(analyzePreflight(editorEl));
+    }, 180);
+
+    return () => window.clearTimeout(timeout);
+  }, [content]);
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsLoading(true);
+    try {
+      const html = await readDocxFile(file);
+      setContent(html);
+      setFileName(file.name);
+    } catch (error) {
+      console.error("Error reading file:", error);
+      alert("Failed to read the .docx file.");
+    } finally {
+      setIsLoading(false);
+      // Reset input
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleAIAction = async (type: AIActionType, customPrompt?: string) => {
+    setIsLoading(true);
+    let prompt = '';
+    
+    switch (type) {
+      case AIActionType.FIX_GRAMMAR:
+        prompt = PROMPTS.FIX_GRAMMAR;
+        break;
+      case AIActionType.SUMMARIZE:
+        prompt = PROMPTS.SUMMARIZE;
+        break;
+      case AIActionType.REWRITE_PROFESSIONAL:
+        prompt = PROMPTS.REWRITE_PROFESSIONAL;
+        break;
+      case AIActionType.CUSTOM:
+        prompt = `Create print-ready Czech book/article copy for A4 layout.
+Use semantic HTML only (h1, h2, h3, p, ul, ol, li, blockquote, table).
+Respect typographic best practices (no orphan headings, concise paragraphs, logical sections).
+Task: ${customPrompt || ''}`;
+        break;
+    }
+
+    // Getting plain text context from HTML (simplified)
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = content;
+    const plainTextContext = tempDiv.innerText;
+
+    try {
+      const result = await generateAIContent(prompt, plainTextContext);
+      
+      // If summarizing, we might want to alert or append. 
+      // If rewriting/fixing, we ideally replace. 
+      // For simplicity in this demo, we append the AI result or replace if it's a full rewrite.
+      
+      if (type === AIActionType.SUMMARIZE) {
+        // Create a nice summary box
+        const summaryHtml = `<div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 1em; margin: 1em 0; border-radius: 8px;"><strong>Summary:</strong> ${result}</div><br/>`;
+        setContent(prev => summaryHtml + prev);
+      } else {
+        // For grammar/rewrite, we show it in a modal or replace. 
+        // Let's wrap it in a blockquote to show it was AI generated, letting user decide.
+        const resultHtml = `<br/><div style="border-left: 4px solid #6366f1; padding-left: 1em; margin: 1em 0; background: #eef2ff;"><strong>AI Suggestions:</strong><br/>${result.replace(/\n/g, '<br/>')}</div><br/>`;
+        setContent(prev => prev + resultHtml);
+      }
+
+    } catch (error) {
+      alert("AI Error: " + (error as Error).message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-gray-100">
+      {/* Top Header */}
+      <header className="no-print bg-white border-b border-gray-200 h-16 px-4 flex items-center justify-between sticky top-0 z-20 shadow-sm print:hidden">
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
+            <FileText className="w-6 h-6" />
+          </div>
+          <div>
+            <input 
+              type="text" 
+              value={fileName.replace(/\.(docx|doc|txt)$/i, '')}
+              onChange={(e) => setFileName(e.target.value)}
+              className="font-semibold text-gray-800 focus:outline-none focus:border-b-2 focus:border-indigo-500 bg-transparent"
+            />
+            <p className="text-xs text-gray-500">Auto-saved locally</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Hidden File Input */}
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileUpload} 
+            accept=".docx" 
+            className="hidden" 
+          />
+          
+          <button 
+            onClick={handlePrint}
+            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+            title="Print Document"
+          >
+            <Printer className="w-4 h-4" />
+            <span className="hidden sm:inline">Print</span>
+          </button>
+
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+          >
+            <FileUp className="w-4 h-4" />
+            <span className="hidden sm:inline">Import</span>
+          </button>
+
+          <div className="relative">
+            <button 
+              onClick={() => setShowExportMenu(!showExportMenu)}
+              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Export</span>
+              <ChevronDown className="w-3 h-3" />
+            </button>
+            
+            {showExportMenu && (
+              <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 py-1 z-30">
+                <button 
+                  onClick={() => { saveAsHtml(content, fileName); setShowExportMenu(false); }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Word Doc (.doc)
+                </button>
+                <button 
+                  onClick={() => { saveAsTxt(content, fileName); setShowExportMenu(false); }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Plain Text (.txt)
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="h-6 w-px bg-gray-300 mx-2 hidden sm:block"></div>
+
+          <button 
+            onClick={() => setIsAIOpen(!isAIOpen)}
+            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+              isAIOpen 
+                ? 'bg-indigo-100 text-indigo-700 border border-indigo-200' 
+                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-md'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span className="hidden sm:inline">AI Tools</span>
+          </button>
+
+          <button
+            onClick={() => setShowPreflight((prev) => !prev)}
+            className={`no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
+              preflightIssues.length
+                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            }`}
+            title="Toggle preflight checks"
+          >
+            <Ruler className="w-4 h-4" />
+            <span className="hidden sm:inline">Preflight</span>
+            <span className="text-xs px-1.5 py-0.5 rounded bg-white/70 border border-current/20">
+              {preflightIssues.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setLayoutMode((prev) => (prev === 'edit' ? 'paged' : 'edit'))}
+            className="no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+            title="Switch between editor and paged layout preview"
+          >
+            {layoutMode === 'edit' ? <Eye className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
+            <span className="hidden sm:inline">{layoutMode === 'edit' ? 'Paged Preview' : 'Edit Mode'}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Workspace */}
+      <main className="flex-1 relative flex overflow-hidden">
+        
+        {/* Editor Area */}
+        <div className={`print-area flex-1 overflow-y-auto transition-all duration-300 ${isAIOpen ? 'mr-80' : ''} print:mr-0`}>
+          {layoutMode === 'edit' ? (
+            <Editor
+              value={content}
+              onChange={setContent}
+              readOnly={isLoading}
+            />
+          ) : (
+            <PagedA4Preview html={content} title={fileName.replace(/\.(docx|doc|txt)$/i, '')} />
+          )}
+        </div>
+
+        {/* AI Sidebar */}
+        <div className="no-print print:hidden">
+          <AIAssistant 
+            isOpen={isAIOpen} 
+            onClose={() => setIsAIOpen(false)} 
+            onAction={handleAIAction}
+            isLoading={isLoading}
+          />
+        </div>
+        
+        {/* Loading Overlay */}
+        {isLoading && (
+          <div className="no-print absolute inset-0 bg-white/50 backdrop-blur-sm z-40 flex items-center justify-center print:hidden">
+            <div className="bg-white p-6 rounded-xl shadow-xl flex flex-col items-center gap-3">
+              <div className="animate-spin rounded-full h-10 w-10 border-4 border-indigo-600 border-t-transparent"></div>
+              <p className="text-gray-600 font-medium">Processing...</p>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {showPreflight && layoutMode === 'edit' && (
+        <aside className="no-print fixed left-4 bottom-4 z-40 w-[360px] max-h-[50vh] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
+            <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+              <Ruler className="w-4 h-4 text-indigo-600" />
+              Sazební Preflight
+            </div>
+            <div className="text-xs text-gray-500">A4 / 25mm</div>
+          </div>
+
+          <div className="max-h-[40vh] overflow-y-auto p-3 space-y-2">
+            {preflightIssues.length === 0 ? (
+              <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>Bez nalezených sazebních varování v aktuálním rozložení.</span>
+              </div>
+            ) : (
+              preflightIssues.map((issue) => (
+                <div key={issue.id} className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-amber-900">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Strana {issue.page}</span>
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-white/80 border border-amber-300">
+                      {issue.type.replaceAll('_', ' ')}
+                    </span>
+                  </div>
+                  <p className="text-sm text-amber-900 mt-1">{issue.message}</p>
+                  {issue.excerpt && (
+                    <p className="text-xs text-amber-800/90 mt-1 italic">"{issue.excerpt}"</p>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+};
+
+export default App;

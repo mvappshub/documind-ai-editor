@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+.paged-preview {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14mm;
+  padding: 10mm 0 22mm;
+}
+
+.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  background: #fff;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  border-radius: 4px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.a4-sheet-header,
+.a4-sheet-footer {
+  height: 25mm;
+  padding: 6mm 25mm 4mm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.2;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.a4-sheet-footer {
+  margin-top: auto;
+  padding: 4mm 25mm 6mm;
+  border-bottom: none;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.a4-sheet-title {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.a4-sheet-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.a4-sheet-body {
+  width: 160mm;
+  min-height: 247mm;
+  margin: 0 auto;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #111827;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    width: 210mm;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #fff !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  #root,
+  main,
+  .print-area,
+  .editor-print-root {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-area {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+  }
+
+  .print-area .ql-toolbar,
+  .print-area .ql-toolbar.ql-snow {
+    display: none !important;
+  }
+
+  .print-area .document-paper {
+    box-shadow: none !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 auto !important;
+    background-image: none !important;
+  }
+
+  .print-area .ql-editor {
+    min-height: calc(297mm - 50mm) !important;
+    overflow: visible !important;
+    padding: 25mm 25mm !important;
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+  }
+
+  /* Basic typesetting rules for print stability */
+  .print-area .ql-editor p,
+  .print-area .ql-editor li {
+    widows: 3;
+    orphans: 3;
+  }
+
+  .print-area .ql-editor h1,
+  .print-area .ql-editor h2,
+  .print-area .ql-editor h3,
+  .print-area .ql-editor h4,
+  .print-area .ql-editor h5,
+  .print-area .ql-editor h6 {
+    break-after: avoid-page;
+    page-break-after: avoid;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  .print-area .ql-editor h1 + p,
+  .print-area .ql-editor h2 + p,
+  .print-area .ql-editor h3 + p,
+  .print-area .ql-editor h4 + p,
+  .print-area .ql-editor h5 + p,
+  .print-area .ql-editor h6 + p {
+    break-before: avoid-page;
+    page-break-before: avoid;
+  }
+
+  .print-area .ql-editor table,
+  .print-area .ql-editor pre,
+  .print-area .ql-editor blockquote,
+  .print-area .ql-editor ul,
+  .print-area .ql-editor ol {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  .paged-preview {
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+
+  .a4-sheet {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    break-after: page;
+    page-break-after: always;
+    margin: 0 !important;
+  }
+
+  .a4-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
