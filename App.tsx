@@ -182,7 +182,8 @@ Použij jen: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th,
         break;
       case AIActionType.CUSTOM:
         prompt = `${PROMPTS.CHAT_ASSISTANT}
-User request: ${customPrompt || ''}`;
+Pokyn uživatele:
+${customPrompt || ''}`;
         break;
     }
 
@@ -196,31 +197,16 @@ User request: ${customPrompt || ''}`;
       const result = await generateAIContent(prompt, aiContext);
 
       if (type === AIActionType.CUSTOM) {
-        try {
-          const parsed = JSON.parse(result) as { reply?: string; updatedHtml?: string };
-          const safeReply = (parsed.reply || 'Hotovo, dokument jsem upravil.').trim();
-          const nextHtml = aiResponseToEditorHtml(
-            parsed.updatedHtml || content,
-            fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
-          );
-          if (hasRiskyShrink(content, nextHtml, customPrompt)) {
-            return 'Změnu jsem neaplikoval, protože by nečekaně zkrátila dokument. Napiš přesněji rozsah úpravy, nebo výslovně požádej o zkrácení.';
-          }
-          pushAiRevision(content);
-          setContent(nextHtml);
-          return safeReply;
-        } catch {
-          const fallbackHtml = aiResponseToEditorHtml(
-            result,
-            fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
-          );
-          if (hasRiskyShrink(content, fallbackHtml, customPrompt)) {
-            return 'Model vrátil příliš zkrácený výstup, proto jsem ho neaplikoval. Zkus požadavek upřesnit.';
-          }
-          pushAiRevision(content);
-          setContent(fallbackHtml);
-          return 'Upravil jsem dokument. Pokud chceš jiný styl sazby, napiš přesně jak.';
+        const nextHtml = aiResponseToEditorHtml(
+          result,
+          fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
+        );
+        if (hasRiskyShrink(content, nextHtml, customPrompt)) {
+          return 'Změnu jsem neaplikoval, protože by nečekaně zkrátila dokument. Napiš přesněji rozsah úpravy, nebo výslovně požádej o zkrácení.';
         }
+        pushAiRevision(content);
+        setContent(nextHtml);
+        return 'Hotovo, upravil jsem dokument podle zadání.';
       }
 
       const nextHtml = aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument');

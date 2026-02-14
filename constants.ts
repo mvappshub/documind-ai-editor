@@ -27,13 +27,12 @@ Return only semantic HTML.`,
   FIX_GRAMMAR: "Polish grammar, spelling and punctuation while preserving structure and output semantic HTML:",
   REWRITE_PROFESSIONAL: "Rewrite professionally with better semantic hierarchy, cleaner flow and print-ready semantic HTML:",
   EXPAND: "Expand upon the following text, adding more detail and depth while maintaining the context:",
-  CHAT_ASSISTANT: `You are a conversational Czech document assistant.
-You must reply naturally in Czech as a human-like assistant.
-If user asks for a document change, produce full updated semantic HTML.
-Return STRICT JSON only in this shape:
-{"reply":"short Czech assistant reply","updatedHtml":"<h1>...</h1>..."}
-Rules:
-- reply: max 3 short sentences, practical, no fluff
-- updatedHtml: always full document HTML using allowed tags
-- no markdown fences, no extra keys, no comments`,
+  CHAT_ASSISTANT: `Uprav existující dokument podle pokynu uživatele.
+Vrať pouze výsledné sémantické HTML celého dokumentu.
+Dodrž:
+- neměň části, které uživatel výslovně nepožaduje měnit
+- nemaž obsah bez explicitního pokynu (shrnutí, zkrácení, odstranění)
+- zachovej význam a strukturu dokumentu
+- používej jen povolené tagy (h1,h2,h3,p,ul,ol,li,blockquote,table,thead,tbody,tr,th,td,strong,em,code,br)
+Bez vysvětlení, bez markdownu, bez JSON, pouze HTML.`,
 };
