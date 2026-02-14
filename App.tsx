@@ -497,6 +497,18 @@ Task: ${customPrompt || ''}`;
                     <span className="text-xs px-1.5 py-0.5 rounded bg-white/80 border border-amber-300">
                       {issue.type.replaceAll('_', ' ')}
                     </span>
+                    <span className={`text-xs px-1.5 py-0.5 rounded border ${
+                      issue.severity === 'high'
+                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                        : issue.severity === 'medium'
+                          ? 'bg-amber-100 text-amber-800 border-amber-300'
+                          : 'bg-slate-100 text-slate-700 border-slate-300'
+                    }`}>
+                      {issue.severity}
+                    </span>
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-white/80 border border-amber-300">
+                      conf: {issue.confidence}
+                    </span>
                   </div>
                   <p className="text-sm text-amber-900 mt-1">{issue.message}</p>
                   {issue.excerpt && (

@@ -1,4 +1,6 @@
 export type PreflightIssueType = 'widow' | 'orphan' | 'heading_at_page_end';
+export type PreflightSeverity = 'high' | 'medium' | 'low';
+export type PreflightConfidence = 'high' | 'medium' | 'low';
 
 export interface PreflightIssue {
   id: string;
@@ -6,6 +8,8 @@ export interface PreflightIssue {
   page: number;
   message: string;
   excerpt: string;
+  severity: PreflightSeverity;
+  confidence: PreflightConfidence;
 }
 
 interface PreflightOptions {
@@ -113,6 +117,8 @@ export const analyzePreflight = (
         page: firstPage,
         message: `Orphan risk: only ${firstCount} line(s) left at page end.`,
         excerpt,
+        severity: firstCount <= 1 ? 'high' : 'medium',
+        confidence: excerpt.length > 80 ? 'high' : 'medium',
       });
     }
 
@@ -123,6 +129,8 @@ export const analyzePreflight = (
         page: lastPage,
         message: `Widow risk: only ${lastCount} line(s) at page start.`,
         excerpt,
+        severity: lastCount <= 1 ? 'high' : 'medium',
+        confidence: excerpt.length > 80 ? 'high' : 'medium',
       });
     }
   }
@@ -145,6 +153,8 @@ export const analyzePreflight = (
       page,
       message: 'Heading near page end. Move heading with following text.',
       excerpt: excerptFrom(heading),
+      severity: 'high',
+      confidence: 'high',
     });
   }
 

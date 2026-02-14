@@ -41,6 +41,7 @@
 31. Upgraded PDF checks to strict per-page footer token mapping in parity gate.
 32. Added preflight triage report from automated fixture audit (`docs/reports/preflight-triage-v1.md`).
 33. Extended strict per-page PDF checks to page header tokens.
+34. Added preflight severity/confidence labels in UI issue cards.
 
 ## not delivered
 
@@ -65,5 +66,5 @@
 ## next actions (max 5)
 
 1. Start backlog triage for top 3 preflight false-positive cases from real user docs.
-2. Add preflight severity/confidence labels in UI.
-3. Add stronger PDF token matching for repeated short header values.
+2. Add stronger PDF token matching for repeated short header values.
+3. Add preflight rule toggles and per-type thresholds in UI.

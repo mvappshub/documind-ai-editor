@@ -35,8 +35,8 @@
 1. Start top-3 preflight false-positive triage on real-user documents.
 2. Track mitigations in M2 report updates.
 3. Keep parity CI + stability gate as release gates for layout changes.
-4. Add preflight severity/confidence labels in UI.
-5. Add stronger PDF token matching for repeated short header values.
+4. Add stronger PDF token matching for repeated short header values.
+5. Add preflight rule toggles and per-type thresholds in UI.
 
 Progress note:
 
@@ -51,6 +51,7 @@ Progress note:
 - PDF checks now include strict per-page footer token mapping.
 - PDF checks now include strict per-page header token mapping.
 - Preflight audit/triage v1 is documented for fixture corpus.
+- Preflight UI now includes severity/confidence labels on issues.
 
 ## m2 done criteria
 

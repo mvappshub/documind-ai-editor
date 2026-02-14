@@ -32,4 +32,4 @@
 
 1. Capture top 3 noisy cases from real user documents.
 2. Add rule-level toggles in preflight UI (orphan, widow, heading-at-page-end).
-3. Add issue confidence labels (`high`, `medium`, `low`) for user prioritization.
+3. Add per-type threshold controls (minimum lines / heading buffer).
