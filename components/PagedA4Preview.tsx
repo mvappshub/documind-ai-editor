@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { A4_LAYOUT, contentHeightMm, contentWidthMm } from '../constants/layout';
 import type { PageNumberFormat, PagedLayoutPolicy } from '../types/pagedPolicy';
 
@@ -6,6 +6,8 @@ interface PagedA4PreviewProps {
   html: string;
   title: string;
   policy: PagedLayoutPolicy;
+  editable?: boolean;
+  onChangeHtml?: (html: string) => void;
 }
 
 const MM_TO_PX = 96 / 25.4;
@@ -237,8 +239,9 @@ const paginateHtml = (html: string): string[] => {
   return pages;
 };
 
-export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, policy }) => {
+export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, policy, editable = false, onChangeHtml }) => {
   const [pages, setPages] = useState<string[]>(['<p></p>']);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -246,6 +249,16 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
     }, 120);
     return () => window.clearTimeout(id);
   }, [html]);
+
+  const emitJoinedHtml = () => {
+    if (!editable || !onChangeHtml || !rootRef.current) return;
+    const bodies = Array.from(rootRef.current.querySelectorAll('.a4-sheet-body'));
+    const joined = bodies
+      .map((body) => (body as HTMLElement).innerHTML.trim())
+      .filter(Boolean)
+      .join('\n');
+    onChangeHtml(joined || '<p></p>');
+  };
 
   const toRoman = (num: number): string => {
     if (num <= 0) return `${num}`;
@@ -288,7 +301,7 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
       .replaceAll('{page}', pageNumber);
 
   return (
-    <div className="paged-preview print:paged-print">
+    <div className="paged-preview print:paged-print" ref={rootRef}>
       {pages.map((pageHtml, index) => (
         (() => {
           const isFirstPage = index === 0;
@@ -316,6 +329,9 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
               <article
                 className="a4-sheet-body ql-editor"
                 dangerouslySetInnerHTML={{ __html: pageHtml }}
+                contentEditable={editable}
+                suppressContentEditableWarning={editable}
+                onBlur={editable ? emitJoinedHtml : undefined}
               />
 
               {showFooter ? (

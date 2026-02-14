@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Editor } from './components/Editor';
+import { PagedA4Preview } from './components/PagedA4Preview';
 import { AIAssistant } from './components/AIAssistant';
 import { generateAIContent } from './services/geminiService';
 import { markdownToHtml } from './utils/markdownToHtml';
@@ -8,6 +8,7 @@ import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt } from './utils/fileU
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
 import { applyHeadingPageEndFix } from './utils/preflightAutoFix';
+import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
 import { AlertTriangle, CheckCircle2, FileUp, Sparkles, Download, FileText, ChevronDown, Printer, Ruler } from 'lucide-react';
@@ -22,7 +23,6 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const [showPreflight, setShowPreflight] = useState<boolean>(false);
-  const [showGuides, setShowGuides] = useState<boolean>(false);
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
     PreflightOptions,
@@ -77,7 +77,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      const editorEl = document.querySelector('.ql-editor') as HTMLElement | null;
+      const editorEl = document.querySelector('.a4-sheet-body') as HTMLElement | null;
       if (!editorEl) {
         setPreflightIssues([]);
         return;
@@ -292,17 +292,6 @@ Task: ${customPrompt || ''}`;
             </span>
           </button>
 
-          <button
-            onClick={() => setShowGuides((prev) => !prev)}
-            className={`no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border ${
-              showGuides
-                ? 'border-emerald-200 text-emerald-700 bg-emerald-50'
-                : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
-            }`}
-            title="Toggle page guides"
-          >
-            <span className="hidden sm:inline">{showGuides ? 'Hide Guides' : 'Show Guides'}</span>
-          </button>
         </div>
         </header>
       )}
@@ -312,11 +301,12 @@ Task: ${customPrompt || ''}`;
         
         {/* Editor Area */}
         <div className="print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0">
-          <Editor
-            value={content}
-            onChange={setContent}
-            readOnly={isLoading}
-            showGuides={showGuides}
+          <PagedA4Preview
+            html={content}
+            title={fileName.replace(/\.(docx|doc|txt)$/i, '')}
+            policy={DEFAULT_PAGED_LAYOUT_POLICY}
+            editable={!isLoading}
+            onChangeHtml={setContent}
           />
         </div>
 
