@@ -57,6 +57,7 @@ Progress note:
 - One-click safe fix is implemented for `heading_at_page_end`.
 - Markdown/text import is supported and workflow auto-switches to paged A4 preview.
 - Dedicated `Czech Typeset` AI action is available for fast formatting pass.
+- Oversized single-block pagination now has split fallback to avoid endless single-page output.
 
 ## m2 done criteria
 

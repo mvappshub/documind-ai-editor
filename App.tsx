@@ -79,7 +79,7 @@ const App: React.FC = () => {
     minLinesPerFragment: 2,
     minLinesAfterHeading: 2,
   });
-  const [layoutMode, setLayoutMode] = useState<'edit' | 'paged'>('edit');
+  const [layoutMode, setLayoutMode] = useState<'edit' | 'paged'>('paged');
   const [pagedPolicy, setPagedPolicy] = useState<PagedLayoutPolicy>(DEFAULT_PAGED_LAYOUT_POLICY);
   const [layoutPreset, setLayoutPreset] = useState<LayoutPreset>('article');
   const [showLayoutSettings, setShowLayoutSettings] = useState<boolean>(true);

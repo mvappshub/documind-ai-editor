@@ -11,6 +11,7 @@ interface PagedA4PreviewProps {
 const MM_TO_PX = 96 / 25.4;
 const contentWidthPx = contentWidthMm * MM_TO_PX;
 const contentHeightPx = contentHeightMm * MM_TO_PX;
+const MAX_TEXT_CHARS_PER_PAGE_BLOCK = 420;
 
 type BlockKind = 'heading' | 'caption' | 'table' | 'list' | 'blockquote' | 'pre' | 'paragraph' | 'other';
 
@@ -22,6 +23,13 @@ interface LayoutBlock {
 }
 
 const captionPattern = /^(tabulka|table|obrázek|obrazek|figure|graf)\b/i;
+const escapeHtml = (value: string): string =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 
 const classifyElement = (el: HTMLElement): LayoutBlock => {
   const tag = el.tagName.toLowerCase();
@@ -83,8 +91,50 @@ const htmlBlocksFrom = (html: string): LayoutBlock[] => {
       }];
 };
 
+const splitOversizedTextBlock = (block: LayoutBlock): LayoutBlock[] => {
+  if (!['paragraph', 'caption', 'other'].includes(block.kind)) return [block];
+
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = block.html;
+  const node = wrapper.firstElementChild as HTMLElement | null;
+  if (!node) return [block];
+
+  const tag = node.tagName.toLowerCase();
+  if (/^h[1-6]$/.test(tag)) return [block];
+
+  const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
+  if (text.length < 800) return [block];
+
+  const units = text
+    .split(/(?<=[.!?])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (units.length < 2) return [block];
+
+  const chunks: string[] = [];
+  let current = '';
+  for (const unit of units) {
+    const next = current ? `${current} ${unit}` : unit;
+    if (next.length > MAX_TEXT_CHARS_PER_PAGE_BLOCK && current) {
+      chunks.push(current);
+      current = unit;
+      continue;
+    }
+    current = next;
+  }
+  if (current) chunks.push(current);
+  if (chunks.length < 2) return [block];
+
+  return chunks.map((chunk) => ({
+    html: `<${tag}>${escapeHtml(chunk)}</${tag}>`,
+    kind: 'paragraph',
+    keepWithNext: false,
+    keepTogether: false,
+  }));
+};
+
 const paginateHtml = (html: string): string[] => {
-  const blocks = htmlBlocksFrom(html);
+  const queue = [...htmlBlocksFrom(html)];
 
   const measureRoot = document.createElement('div');
   measureRoot.style.position = 'fixed';
@@ -135,13 +185,21 @@ const paginateHtml = (html: string): string[] => {
     return measured;
   };
 
-  for (let index = 0; index < blocks.length; index += 1) {
-    const block = blocks[index];
-    const next = blocks[index + 1];
+  while (queue.length > 0) {
+    const block = queue.shift() as LayoutBlock;
+    const split = splitOversizedTextBlock(block);
+    if (split.length > 1) {
+      queue.unshift(...split);
+      continue;
+    }
+
+    const next = queue[0];
+    const blockHeight = measureBlockHeight(block.html);
+    const effectiveKeepTogether = block.keepTogether && blockHeight <= contentHeightPx * 0.92;
     const bundleHeight =
       block.keepWithNext && next
-        ? measureBlockHeight(block.html) + measureBlockHeight(next.html)
-        : measureBlockHeight(block.html);
+        ? blockHeight + measureBlockHeight(next.html)
+        : blockHeight;
 
     if (page.childElementCount > 0 && page.scrollHeight + bundleHeight > contentHeightPx) {
       pushPage();
@@ -159,11 +217,17 @@ const paginateHtml = (html: string): string[] => {
 
     page.appendChild(node);
 
-    if (page.scrollHeight > contentHeightPx && page.childElementCount > 1 && !block.keepTogether) {
+    if (page.scrollHeight > contentHeightPx && page.childElementCount > 1 && !effectiveKeepTogether) {
       page.removeChild(node);
       pushPage();
       page.innerHTML = '';
       page.appendChild(node);
+    } else if (page.scrollHeight > contentHeightPx && page.childElementCount === 1) {
+      const fallbackSplit = splitOversizedTextBlock(block);
+      if (fallbackSplit.length > 1) {
+        page.innerHTML = '';
+        queue.unshift(...fallbackSplit);
+      }
     }
   }
 

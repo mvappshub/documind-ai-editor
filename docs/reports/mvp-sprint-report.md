@@ -48,6 +48,7 @@
 38. Added markdown/text import support (`.md`, `.markdown`, `.txt`) for long source texts.
 39. Auto-switch to paged A4 preview after import and AI formatting to avoid endless-page view.
 40. Added dedicated AI action `Czech Typeset` for Czech typesetting-style restructuring.
+41. Fixed oversized-block pagination fallback to prevent single endless A4 page in paged mode.
 
 ## not delivered
 
