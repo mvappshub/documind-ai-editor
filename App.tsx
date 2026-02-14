@@ -4,6 +4,7 @@ import { PagedA4Preview } from './components/PagedA4Preview';
 import { AIAssistant } from './components/AIAssistant';
 import { generateAIContent } from './services/geminiService';
 import { markdownToHtml } from './utils/markdownToHtml';
+import { aiResponseToEditorHtml } from './utils/aiLayout';
 import { readDocxFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue } from './utils/preflight';
 import { AIActionType } from './types';
@@ -157,7 +158,10 @@ const App: React.FC = () => {
         break;
       case AIActionType.CUSTOM:
         prompt = `Create print-ready Czech book/article copy for A4 layout.
-Use semantic HTML only (h1, h2, h3, p, ul, ol, li, blockquote, table).
+Output only structured content (semantic HTML or markdown), no explanations.
+Use sections with clear headings, short paragraphs, and deterministic list structure.
+Use only allowed tags: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th, td.
+No inline styles, no scripts, no custom classes.
 Respect typographic best practices (no orphan headings, concise paragraphs, logical sections).
 Task: ${customPrompt || ''}`;
         break;
@@ -170,6 +174,7 @@ Task: ${customPrompt || ''}`;
 
     try {
       const result = await generateAIContent(prompt, plainTextContext);
+      const nextHtml = aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument');
       
       // If summarizing, we might want to alert or append. 
       // If rewriting/fixing, we ideally replace. 
@@ -177,13 +182,10 @@ Task: ${customPrompt || ''}`;
       
       if (type === AIActionType.SUMMARIZE) {
         // Create a nice summary box
-        const summaryHtml = `<div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 1em; margin: 1em 0; border-radius: 8px;"><strong>Summary:</strong> ${result}</div><br/>`;
+        const summaryHtml = `<blockquote><p><strong>Summary:</strong> ${(result || '').replace(/\n/g, ' ')}</p></blockquote>`;
         setContent(prev => summaryHtml + prev);
       } else {
-        // For grammar/rewrite, we show it in a modal or replace. 
-        // Let's wrap it in a blockquote to show it was AI generated, letting user decide.
-        const resultHtml = `<br/><div style="border-left: 4px solid #6366f1; padding-left: 1em; margin: 1em 0; background: #eef2ff;"><strong>AI Suggestions:</strong><br/>${result.replace(/\n/g, '<br/>')}</div><br/>`;
-        setContent(prev => prev + resultHtml);
+        setContent(nextHtml);
       }
 
     } catch (error) {

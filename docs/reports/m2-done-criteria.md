@@ -13,6 +13,7 @@ Move from MVP parity baseline to repeatable and trustworthy draft-to-print workf
 5. Preflight tuning changes are documented and verified in build + parity runs.
 6. Top 3 known preflight false positives are either fixed or explicitly documented as mitigations.
 7. PDF text checks validate footer page-number token presence in exported artifacts.
+8. AI-generated output is converted to deterministic structured HTML (no inline styles/scripts).
 
 ## evidence files
 
@@ -32,3 +33,4 @@ Move from MVP parity baseline to repeatable and trustworthy draft-to-print workf
 - criteria 5: pass
 - criteria 6: pending (needs real-user corpus triage)
 - criteria 7: pass
+- criteria 8: pass

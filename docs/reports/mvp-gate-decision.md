@@ -35,8 +35,8 @@
 1. Start top-3 preflight false-positive triage on real-user documents.
 2. Track mitigations in M2 report updates.
 3. Keep parity CI + stability gate as release gates for layout changes.
-4. Harden AI text-to-layout operations toward deterministic sectioning rules.
-5. Extend PDF checks from token presence to strict per-page mapping.
+4. Extend PDF checks from token presence to strict per-page mapping.
+5. Add per-page heading/footer token matching against PDF extraction.
 
 Progress note:
 
@@ -47,6 +47,7 @@ Progress note:
 - Preflight noise tuning and long-fixture repeated performance sanity are complete.
 - Full-corpus stability gate passed (`REPEAT_COUNT=3`) with no unstable fixtures.
 - PDF text extraction checks for footer token presence are implemented and passing.
+- Deterministic AI output conversion is implemented (sanitized structured HTML insertion).
 
 ## m2 done criteria
 
