@@ -11,6 +11,50 @@ import { DEFAULT_PAGED_LAYOUT_POLICY, type PagedLayoutPolicy } from './types/pag
 import { PROMPTS } from './constants';
 import { AlertTriangle, CheckCircle2, Eye, FileUp, Sparkles, Download, FileText, ChevronDown, Pencil, Printer, Ruler } from 'lucide-react';
 
+type LayoutPreset = 'book' | 'article' | 'academic';
+
+const PAGED_LAYOUT_PRESETS: Record<LayoutPreset, { label: string; policy: PagedLayoutPolicy }> = {
+  book: {
+    label: 'Book',
+    policy: {
+      ...DEFAULT_PAGED_LAYOUT_POLICY,
+      showHeaderOnFirstPage: false,
+      showFooterOnFirstPage: true,
+      pageNumberFormat: 'roman-lower',
+      leftHeaderTemplate: '{title}',
+      rightHeaderTemplate: '',
+      leftFooterTemplate: '',
+      rightFooterTemplate: '{page}',
+    },
+  },
+  article: {
+    label: 'Article',
+    policy: {
+      ...DEFAULT_PAGED_LAYOUT_POLICY,
+      showHeaderOnFirstPage: false,
+      showFooterOnFirstPage: true,
+      pageNumberFormat: 'arabic',
+      leftHeaderTemplate: '',
+      rightHeaderTemplate: '',
+      leftFooterTemplate: 'DocuMind Layout Preview',
+      rightFooterTemplate: '{page}',
+    },
+  },
+  academic: {
+    label: 'Academic',
+    policy: {
+      ...DEFAULT_PAGED_LAYOUT_POLICY,
+      showHeaderOnFirstPage: true,
+      showFooterOnFirstPage: true,
+      pageNumberFormat: 'arabic',
+      leftHeaderTemplate: '{title}',
+      rightHeaderTemplate: 'Page {page}',
+      leftFooterTemplate: '',
+      rightFooterTemplate: '{page}',
+    },
+  },
+};
+
 const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('capture') === '1'
@@ -24,6 +68,8 @@ const App: React.FC = () => {
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [layoutMode, setLayoutMode] = useState<'edit' | 'paged'>('edit');
   const [pagedPolicy, setPagedPolicy] = useState<PagedLayoutPolicy>(DEFAULT_PAGED_LAYOUT_POLICY);
+  const [layoutPreset, setLayoutPreset] = useState<LayoutPreset>('article');
+  const [showLayoutSettings, setShowLayoutSettings] = useState<boolean>(true);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -147,6 +193,11 @@ Task: ${customPrompt || ''}`;
     }
   };
 
+  const handleLayoutPresetChange = (preset: LayoutPreset) => {
+    setLayoutPreset(preset);
+    setPagedPolicy(PAGED_LAYOUT_PRESETS[preset].policy);
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-gray-100">
       {/* Top Header */}
@@ -265,76 +316,116 @@ Task: ${customPrompt || ''}`;
       )}
 
       {!isCaptureMode && layoutMode === 'paged' && (
-        <div className="no-print px-4 py-2 border-b border-gray-200 bg-white flex flex-wrap items-center gap-4 text-sm">
-          <label className="flex items-center gap-2 text-gray-700">
-            <input
-              type="checkbox"
-              checked={pagedPolicy.showHeader}
-              onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeader: e.target.checked }))}
-            />
-            Header
-          </label>
+        <div className="no-print px-4 py-3 border-b border-gray-200 bg-white text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="text-xs uppercase tracking-wide text-gray-500 font-semibold">Layout settings</span>
+              <label className="flex items-center gap-2 text-gray-700">
+                Preset
+                <select
+                  value={layoutPreset}
+                  onChange={(e) => handleLayoutPresetChange(e.target.value as LayoutPreset)}
+                  className="px-2 py-1 border border-gray-300 rounded bg-white"
+                >
+                  {(Object.entries(PAGED_LAYOUT_PRESETS) as [LayoutPreset, { label: string }][]).map(([key, value]) => (
+                    <option key={key} value={key}>{value.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-          <label className="flex items-center gap-2 text-gray-700">
-            <input
-              type="checkbox"
-              checked={pagedPolicy.showHeaderOnFirstPage}
-              onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeaderOnFirstPage: e.target.checked }))}
-            />
-            Header on first page
-          </label>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setLayoutPreset('article');
+                  setPagedPolicy(DEFAULT_PAGED_LAYOUT_POLICY);
+                }}
+                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
+              >
+                Reset default
+              </button>
+              <button
+                onClick={() => setShowLayoutSettings((prev) => !prev)}
+                className="px-2.5 py-1.5 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
+              >
+                {showLayoutSettings ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
 
-          <label className="flex items-center gap-2 text-gray-700">
-            <input
-              type="checkbox"
-              checked={pagedPolicy.showFooter}
-              onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooter: e.target.checked }))}
-            />
-            Footer
-          </label>
+          {showLayoutSettings && (
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              <label className="flex items-center gap-2 text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={pagedPolicy.showHeader}
+                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeader: e.target.checked }))}
+                />
+                Header
+              </label>
 
-          <label className="flex items-center gap-2 text-gray-700">
-            <input
-              type="checkbox"
-              checked={pagedPolicy.showFooterOnFirstPage}
-              onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooterOnFirstPage: e.target.checked }))}
-            />
-            Footer on first page
-          </label>
+              <label className="flex items-center gap-2 text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={pagedPolicy.showHeaderOnFirstPage}
+                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeaderOnFirstPage: e.target.checked }))}
+                />
+                Header on first page
+              </label>
 
-          <label className="flex items-center gap-2 text-gray-700">
-            Start page
-            <input
-              type="number"
-              min={1}
-              value={pagedPolicy.startPageNumber}
-              onChange={(e) =>
-                setPagedPolicy((p) => ({
-                  ...p,
-                  startPageNumber: Number.isFinite(Number(e.target.value)) ? Math.max(1, Number(e.target.value)) : 1,
-                }))
-              }
-              className="w-16 px-2 py-1 border border-gray-300 rounded"
-            />
-          </label>
+              <label className="flex items-center gap-2 text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={pagedPolicy.showFooter}
+                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooter: e.target.checked }))}
+                />
+                Footer
+              </label>
 
-          <label className="flex items-center gap-2 text-gray-700">
-            Number format
-            <select
-              value={pagedPolicy.pageNumberFormat}
-              onChange={(e) =>
-                setPagedPolicy((p) => ({
-                  ...p,
-                  pageNumberFormat: e.target.value as PagedLayoutPolicy['pageNumberFormat'],
-                }))
-              }
-              className="px-2 py-1 border border-gray-300 rounded bg-white"
-            >
-              <option value="arabic">1, 2, 3</option>
-              <option value="roman-lower">i, ii, iii</option>
-              <option value="roman-upper">I, II, III</option>
-            </select>
-          </label>
+              <label className="flex items-center gap-2 text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={pagedPolicy.showFooterOnFirstPage}
+                  onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooterOnFirstPage: e.target.checked }))}
+                />
+                Footer on first page
+              </label>
+
+              <label className="flex items-center gap-2 text-gray-700">
+                Start page
+                <input
+                  type="number"
+                  min={1}
+                  value={pagedPolicy.startPageNumber}
+                  onChange={(e) =>
+                    setPagedPolicy((p) => ({
+                      ...p,
+                      startPageNumber: Number.isFinite(Number(e.target.value)) ? Math.max(1, Number(e.target.value)) : 1,
+                    }))
+                  }
+                  className="w-16 px-2 py-1 border border-gray-300 rounded"
+                />
+              </label>
+
+              <label className="flex items-center gap-2 text-gray-700">
+                Number format
+                <select
+                  value={pagedPolicy.pageNumberFormat}
+                  onChange={(e) =>
+                    setPagedPolicy((p) => ({
+                      ...p,
+                      pageNumberFormat: e.target.value as PagedLayoutPolicy['pageNumberFormat'],
+                    }))
+                  }
+                  className="px-2 py-1 border border-gray-300 rounded bg-white"
+                >
+                  <option value="arabic">1, 2, 3</option>
+                  <option value="roman-lower">i, ii, iii</option>
+                  <option value="roman-upper">I, II, III</option>
+                </select>
+              </label>
+            </div>
+          )}
         </div>
       )}
 

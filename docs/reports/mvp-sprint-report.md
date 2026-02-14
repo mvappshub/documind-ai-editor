@@ -2,7 +2,7 @@
 
 ## summary
 
-- sprint window: day 1-5 completed
+- sprint window: day 1-6 completed
 - owner: codex + marti
 - overall status: `on-track`
 
@@ -25,10 +25,13 @@
 15. Re-ran parity capture with clean layout-only screenshots.
 16. Added CI parity gate script (`test:parity:ci`) with fail-on-review behavior.
 17. Stabilized parity capture timing by waiting for first `.a4-sheet` render.
+18. Added Day 6 paged workflow polish in a single `Layout settings` panel.
+19. Added paged policy presets (`Book`, `Article`, `Academic`) with one-click reset to defaults.
+20. Added hide/show toggle for advanced paged settings to reduce UI clutter.
 
 ## not delivered
 
-1. CI automation for parity pass/fail gate.
+1. Expand fixture corpus from 5 to 10 docs.
 
 ## key blockers
 
@@ -39,6 +42,7 @@
 - Build verification passed (`npm run build`).
 - Runtime parity capture passed via `npm run test:parity`.
 - CI parity gate passed via `npm run test:parity:ci`.
+- Day 6 UX polish completed in `App.tsx` for `edit -> paged -> print/pdf` flow.
 - Day 2 header/footer/page-number policy has been implemented.
 - Day 3 parity capture completed; results stored in `.snapshots/parity/parity-results.json`.
 - Day 4 parity rerun after fix: all fixtures are in expected page-count ranges.
@@ -46,6 +50,6 @@
 
 ## next actions (max 5)
 
-1. Start Day 6 UX polish on `edit -> paged -> print/pdf` flow.
+1. Run Day 7 gate wrap-up with final acceptance checklist.
 2. Expand fixture corpus from 5 to 10 docs.
-3. Prepare final end-of-sprint gate wrap-up.
+3. Add manual visual checklist evidence per fixture in parity report.
