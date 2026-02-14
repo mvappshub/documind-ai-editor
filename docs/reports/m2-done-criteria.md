@@ -18,13 +18,14 @@ Move from MVP parity baseline to repeatable and trustworthy draft-to-print workf
 - `.snapshots/parity/parity-results.json`
 - `.snapshots/parity/parity-summary.json`
 - `.snapshots/parity/parity-performance-summary.json`
+- `.snapshots/parity/parity-stability-summary.json`
 - `docs/reports/mvp-parity-report.md`
 - `docs/reports/mvp-sprint-report.md`
 
 ## current status
 
 - criteria 1: pass
-- criteria 2: pass (long fixture repeat sanity)
+- criteria 2: pass (full 10-fixture repeat stability gate)
 - criteria 3: pass
 - criteria 4: pass
 - criteria 5: pass

@@ -12,23 +12,75 @@ const MM_TO_PX = 96 / 25.4;
 const contentWidthPx = contentWidthMm * MM_TO_PX;
 const contentHeightPx = contentHeightMm * MM_TO_PX;
 
-const htmlBlocksFrom = (html: string): string[] => {
+type BlockKind = 'heading' | 'caption' | 'table' | 'list' | 'blockquote' | 'pre' | 'paragraph' | 'other';
+
+interface LayoutBlock {
+  html: string;
+  kind: BlockKind;
+  keepWithNext: boolean;
+  keepTogether: boolean;
+}
+
+const captionPattern = /^(tabulka|table|obrázek|obrazek|figure|graf)\b/i;
+
+const classifyElement = (el: HTMLElement): LayoutBlock => {
+  const tag = el.tagName.toLowerCase();
+  const text = (el.textContent || '').trim();
+  const isHeading = /^h[1-6]$/.test(tag);
+  const isList = tag === 'ul' || tag === 'ol';
+  const isCaption = tag === 'p' && captionPattern.test(text);
+
+  let kind: BlockKind = 'other';
+  if (isHeading) kind = 'heading';
+  else if (isCaption) kind = 'caption';
+  else if (tag === 'table') kind = 'table';
+  else if (isList) kind = 'list';
+  else if (tag === 'blockquote') kind = 'blockquote';
+  else if (tag === 'pre') kind = 'pre';
+  else if (tag === 'p' || tag === 'li') kind = 'paragraph';
+
+  const keepWithNext = isHeading || isCaption;
+  const keepTogether = tag === 'table' || isList || tag === 'blockquote' || tag === 'pre';
+
+  return {
+    html: el.outerHTML,
+    kind,
+    keepWithNext,
+    keepTogether,
+  };
+};
+
+const htmlBlocksFrom = (html: string): LayoutBlock[] => {
   const root = document.createElement('div');
   root.innerHTML = html;
 
-  const blocks: string[] = [];
+  const blocks: LayoutBlock[] = [];
   root.childNodes.forEach((node) => {
     if (node.nodeType === Node.ELEMENT_NODE) {
-      blocks.push((node as HTMLElement).outerHTML);
+      blocks.push(classifyElement(node as HTMLElement));
       return;
     }
     if (node.nodeType === Node.TEXT_NODE) {
       const text = (node.textContent || '').trim();
-      if (text) blocks.push(`<p>${text}</p>`);
+      if (text) {
+        blocks.push({
+          html: `<p>${text}</p>`,
+          kind: 'paragraph',
+          keepWithNext: false,
+          keepTogether: false,
+        });
+      }
     }
   });
 
-  return blocks.length ? blocks : ['<p></p>'];
+  return blocks.length
+    ? blocks
+    : [{
+        html: '<p></p>',
+        kind: 'paragraph',
+        keepWithNext: false,
+        keepTogether: false,
+      }];
 };
 
 const paginateHtml = (html: string): string[] => {
@@ -53,6 +105,18 @@ const paginateHtml = (html: string): string[] => {
   page.style.fontFamily = 'Inter, sans-serif';
   page.style.boxSizing = 'border-box';
   measureRoot.appendChild(page);
+
+  const probe = document.createElement('div');
+  probe.className = 'paged-measure-page ql-editor';
+  probe.style.width = `${contentWidthPx}px`;
+  probe.style.padding = '0';
+  probe.style.margin = '0';
+  probe.style.fontSize = '16px';
+  probe.style.lineHeight = '1.6';
+  probe.style.fontFamily = 'Inter, sans-serif';
+  probe.style.boxSizing = 'border-box';
+  measureRoot.appendChild(probe);
+
   document.body.appendChild(measureRoot);
 
   const pages: string[] = [];
@@ -61,15 +125,41 @@ const paginateHtml = (html: string): string[] => {
     pages.push(markup || '<p></p>');
   };
 
-  for (const blockHtml of blocks) {
+  const heightCache = new Map<string, number>();
+  const measureBlockHeight = (blockHtml: string): number => {
+    const cached = heightCache.get(blockHtml);
+    if (cached !== undefined) return cached;
+    probe.innerHTML = blockHtml;
+    const measured = probe.scrollHeight;
+    heightCache.set(blockHtml, measured);
+    return measured;
+  };
+
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index];
+    const next = blocks[index + 1];
+    const bundleHeight =
+      block.keepWithNext && next
+        ? measureBlockHeight(block.html) + measureBlockHeight(next.html)
+        : measureBlockHeight(block.html);
+
+    if (page.childElementCount > 0 && page.scrollHeight + bundleHeight > contentHeightPx) {
+      pushPage();
+      page.innerHTML = '';
+    }
+
     const wrapper = document.createElement('div');
-    wrapper.innerHTML = blockHtml;
+    wrapper.innerHTML = block.html;
     const node = wrapper.firstElementChild || document.createElement('p');
-    if (!wrapper.firstElementChild) node.textContent = blockHtml;
+    if (!wrapper.firstElementChild) node.textContent = block.html;
+    node.classList.add('layout-block');
+    node.classList.add(`layout-block-${block.kind}`);
+    if (block.keepWithNext) node.classList.add('layout-keep-with-next');
+    if (block.keepTogether) node.classList.add('layout-keep-together');
 
     page.appendChild(node);
 
-    if (page.scrollHeight > contentHeightPx && page.childElementCount > 1) {
+    if (page.scrollHeight > contentHeightPx && page.childElementCount > 1 && !block.keepTogether) {
       page.removeChild(node);
       pushPage();
       page.innerHTML = '';

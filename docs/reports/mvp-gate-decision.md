@@ -33,10 +33,10 @@
 ## if continue (next 5 actions)
 
 1. Add PDF text extraction for footer/header token verification.
-2. Run repeated stability pass over full 10-fixture corpus.
-3. Start top-3 preflight false-positive triage on real-user documents.
-4. Track mitigations in M2 report updates.
-5. Keep parity CI as release gate for layout changes.
+2. Start top-3 preflight false-positive triage on real-user documents.
+3. Track mitigations in M2 report updates.
+4. Keep parity CI + stability gate as release gates for layout changes.
+5. Harden AI text-to-layout operations toward deterministic sectioning rules.
 
 Progress note:
 
@@ -45,6 +45,7 @@ Progress note:
 - Fixture corpus was expanded from 5 to 10 docs and parity CI remains green.
 - Manual visual checklist is complete for all 10 fixtures.
 - Preflight noise tuning and long-fixture repeated performance sanity are complete.
+- Full-corpus stability gate passed (`REPEAT_COUNT=3`) with no unstable fixtures.
 
 ## m2 done criteria
 

@@ -63,8 +63,17 @@
 - unstable fixtures across repeats: none
 - evidence: `.snapshots/parity/parity-performance-summary.json`
 
+## stability gate (full corpus)
+
+- command: `npm run test:parity:stability`
+- repeats: 3 over all 10 fixtures
+- run durations: 18440 ms, 18034 ms, 20748 ms
+- average: 19074 ms
+- unstable fixtures across repeats: none
+- evidence: `.snapshots/parity/parity-stability-summary.json`
+
 ## recommended fixes
 
 1. Add PDF text extraction for footer/header token verification.
-2. Extend performance sanity run to all 10 fixtures with `REPEAT_COUNT=3`.
-3. Continue M2 hardening for preflight precision.
+2. Continue M2 hardening for preflight precision on real user documents.
+3. Keep `test:parity:stability` as release candidate gate.

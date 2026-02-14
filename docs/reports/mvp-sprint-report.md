@@ -34,6 +34,8 @@
 24. Completed manual visual checklist for all 10 fixtures in parity report.
 25. Added long-text repeated performance sanity run and evidence artifact.
 26. Tuned preflight signal quality (ignore short blocks + per-page/type issue caps).
+27. Added page-break hardening in paged preview (`keep-with-next`, `keep-together`) for headings, captions, tables, lists, and block quotes.
+28. Added full-corpus stability gate (`test:parity:stability`) and verified no unstable fixtures across 3 runs.
 
 ## not delivered
 
@@ -58,5 +60,5 @@
 ## next actions (max 5)
 
 1. Add PDF text extraction for footer/header token verification.
-2. Run `REPEAT_COUNT=3` stability pass across full 10-fixture corpus.
-3. Start backlog triage for top 3 preflight false-positive cases from real user docs.
+2. Start backlog triage for top 3 preflight false-positive cases from real user docs.
+3. Harden AI text-to-layout operations toward deterministic sectioning rules.
