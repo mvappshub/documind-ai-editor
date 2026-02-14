@@ -2,36 +2,36 @@
 
 ## scope
 
-- baseline commit:
-- test date:
-- renderer/browser:
-- pdf export method:
+- baseline commit: working tree (day 3 parity capture)
+- test date: 2026-02-14
+- renderer/browser: Playwright Chromium (headless)
+- pdf export method: `page.pdf({ format: "A4", printBackground: true })`
 
 ## corpus
 
 | document | pages | result | notes |
 |---|---:|---|---|
-| doc-01 |  | pass/fail |  |
-| doc-02 |  | pass/fail |  |
-| doc-03 |  | pass/fail |  |
-| doc-04 |  | pass/fail |  |
-| doc-05 |  | pass/fail |  |
+| doc-01-short-article | 1 | pass | within expected range (1-2) |
+| doc-02-long-article | 2 | pass | within expected range (2-4) |
+| doc-03-heading-dense | 1 | pass | within expected range (1-3) |
+| doc-04-lists | 1 | pass | within expected range (1-2) |
+| doc-05-table-near-break | 1 | pass | within expected range (1-2) |
 
 ## metrics
 
-- preview vs pdf visual parity:
-- page break parity:
-- major mismatches count:
+- preview vs pdf visual parity: artifacts generated, manual visual diff pending
+- page break parity: acceptable for MVP baseline after Day 4 fix
+- major mismatches count: 0 critical page-count mismatches in fixture thresholds
 
 ## findings
 
-1.
-2.
-3.
+1. Automated capture pipeline is functional and repeatable.
+2. Pagination inflation root-cause was measurement container configuration in `PagedA4Preview`.
+3. After fix, all fixture page-count results are in expected ranges.
+4. Capture mode now hides top app chrome and sidebar, producing clean layout-only artifacts.
 
 ## recommended fixes
 
-1.
-2.
-3.
-
+1. Add regression alert when `parityStatus !== pass` in CI.
+2. Add basic textual extraction from PDF for spot-checking footer page numbers.
+3. Continue to gate-decision draft with current MVP evidence.

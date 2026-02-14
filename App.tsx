@@ -3,13 +3,18 @@ import { Editor } from './components/Editor';
 import { PagedA4Preview } from './components/PagedA4Preview';
 import { AIAssistant } from './components/AIAssistant';
 import { generateAIContent } from './services/geminiService';
+import { markdownToHtml } from './utils/markdownToHtml';
 import { readDocxFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue } from './utils/preflight';
 import { AIActionType } from './types';
+import { DEFAULT_PAGED_LAYOUT_POLICY, type PagedLayoutPolicy } from './types/pagedPolicy';
 import { PROMPTS } from './constants';
 import { AlertTriangle, CheckCircle2, Eye, FileUp, Sparkles, Download, FileText, ChevronDown, Pencil, Printer, Ruler } from 'lucide-react';
 
 const App: React.FC = () => {
+  const [isCaptureMode] = useState<boolean>(
+    () => new URLSearchParams(window.location.search).get('capture') === '1'
+  );
   const [content, setContent] = useState<string>('<h1>Welcome to DocuMind</h1><p>Start typing or upload a .docx file to begin...</p>');
   const [fileName, setFileName] = useState<string>('Untitled Document');
   const [isAIOpen, setIsAIOpen] = useState<boolean>(true);
@@ -18,8 +23,41 @@ const App: React.FC = () => {
   const [showPreflight, setShowPreflight] = useState<boolean>(true);
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [layoutMode, setLayoutMode] = useState<'edit' | 'paged'>('edit');
+  const [pagedPolicy, setPagedPolicy] = useState<PagedLayoutPolicy>(DEFAULT_PAGED_LAYOUT_POLICY);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    const fixture = params.get('fixture');
+    const captureMode = params.get('capture') === '1';
+
+    if (mode === 'paged') {
+      setLayoutMode('paged');
+    }
+
+    if (captureMode) {
+      setIsAIOpen(false);
+      setShowPreflight(false);
+    }
+
+    if (!fixture) return;
+
+    const loadFixture = async () => {
+      try {
+        const response = await fetch(`/golden-docs/${fixture}.md`);
+        if (!response.ok) return;
+        const md = await response.text();
+        setContent(markdownToHtml(md));
+        setFileName(fixture.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
+      } catch {
+        // Silent fallback for normal interactive usage.
+      }
+    };
+
+    loadFixture();
+  }, []);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -112,7 +150,8 @@ Task: ${customPrompt || ''}`;
   return (
     <div className="min-h-screen flex flex-col bg-gray-100">
       {/* Top Header */}
-      <header className="no-print bg-white border-b border-gray-200 h-16 px-4 flex items-center justify-between sticky top-0 z-20 shadow-sm print:hidden">
+      {!isCaptureMode && (
+        <header className="no-print bg-white border-b border-gray-200 h-16 px-4 flex items-center justify-between sticky top-0 z-20 shadow-sm print:hidden">
         <div className="flex items-center gap-4">
           <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
             <FileText className="w-6 h-6" />
@@ -222,7 +261,82 @@ Task: ${customPrompt || ''}`;
             <span className="hidden sm:inline">{layoutMode === 'edit' ? 'Paged Preview' : 'Edit Mode'}</span>
           </button>
         </div>
-      </header>
+        </header>
+      )}
+
+      {!isCaptureMode && layoutMode === 'paged' && (
+        <div className="no-print px-4 py-2 border-b border-gray-200 bg-white flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2 text-gray-700">
+            <input
+              type="checkbox"
+              checked={pagedPolicy.showHeader}
+              onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeader: e.target.checked }))}
+            />
+            Header
+          </label>
+
+          <label className="flex items-center gap-2 text-gray-700">
+            <input
+              type="checkbox"
+              checked={pagedPolicy.showHeaderOnFirstPage}
+              onChange={(e) => setPagedPolicy((p) => ({ ...p, showHeaderOnFirstPage: e.target.checked }))}
+            />
+            Header on first page
+          </label>
+
+          <label className="flex items-center gap-2 text-gray-700">
+            <input
+              type="checkbox"
+              checked={pagedPolicy.showFooter}
+              onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooter: e.target.checked }))}
+            />
+            Footer
+          </label>
+
+          <label className="flex items-center gap-2 text-gray-700">
+            <input
+              type="checkbox"
+              checked={pagedPolicy.showFooterOnFirstPage}
+              onChange={(e) => setPagedPolicy((p) => ({ ...p, showFooterOnFirstPage: e.target.checked }))}
+            />
+            Footer on first page
+          </label>
+
+          <label className="flex items-center gap-2 text-gray-700">
+            Start page
+            <input
+              type="number"
+              min={1}
+              value={pagedPolicy.startPageNumber}
+              onChange={(e) =>
+                setPagedPolicy((p) => ({
+                  ...p,
+                  startPageNumber: Number.isFinite(Number(e.target.value)) ? Math.max(1, Number(e.target.value)) : 1,
+                }))
+              }
+              className="w-16 px-2 py-1 border border-gray-300 rounded"
+            />
+          </label>
+
+          <label className="flex items-center gap-2 text-gray-700">
+            Number format
+            <select
+              value={pagedPolicy.pageNumberFormat}
+              onChange={(e) =>
+                setPagedPolicy((p) => ({
+                  ...p,
+                  pageNumberFormat: e.target.value as PagedLayoutPolicy['pageNumberFormat'],
+                }))
+              }
+              className="px-2 py-1 border border-gray-300 rounded bg-white"
+            >
+              <option value="arabic">1, 2, 3</option>
+              <option value="roman-lower">i, ii, iii</option>
+              <option value="roman-upper">I, II, III</option>
+            </select>
+          </label>
+        </div>
+      )}
 
       {/* Main Workspace */}
       <main className="flex-1 relative flex overflow-hidden">
@@ -236,12 +350,16 @@ Task: ${customPrompt || ''}`;
               readOnly={isLoading}
             />
           ) : (
-            <PagedA4Preview html={content} title={fileName.replace(/\.(docx|doc|txt)$/i, '')} />
+            <PagedA4Preview
+              html={content}
+              title={fileName.replace(/\.(docx|doc|txt)$/i, '')}
+              policy={pagedPolicy}
+            />
           )}
         </div>
 
         {/* AI Sidebar */}
-        <div className="no-print print:hidden">
+        <div className={`no-print print:hidden ${isCaptureMode ? 'hidden' : ''}`}>
           <AIAssistant 
             isOpen={isAIOpen} 
             onClose={() => setIsAIOpen(false)} 

@@ -1,6 +1,7 @@
 # golden docs (mvp set)
 
-This folder contains the 5 documents used for MVP parity and workflow validation.
+This folder documents the 5 fixtures used for MVP parity and workflow validation.
+Runtime fixture files currently live in `public/golden-docs/` so they can be loaded by URL query params.
 
 ## required files
 
@@ -19,7 +20,12 @@ This folder contains the 5 documents used for MVP parity and workflow validation
 ## usage
 
 - Load each file into the editor.
+- Or open with query params: `/?fixture=doc-01-short-article&mode=paged`
 - Switch to paged preview.
 - Export to PDF.
 - Compare with preview using `docs/reports/mvp-parity-report.md`.
 
+## automation
+
+- Local capture: `npm run test:parity`
+- CI-style gate (fail on review-needed): `npm run test:parity:ci`
