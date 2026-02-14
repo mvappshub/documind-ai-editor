@@ -2,7 +2,7 @@
 
 ## summary
 
-- sprint window: day 1-6 completed
+- sprint window: day 1-7 completed
 - owner: codex + marti
 - overall status: `on-track`
 
@@ -28,6 +28,7 @@
 18. Added Day 6 paged workflow polish in a single `Layout settings` panel.
 19. Added paged policy presets (`Book`, `Article`, `Academic`) with one-click reset to defaults.
 20. Added hide/show toggle for advanced paged settings to reduce UI clutter.
+21. Added Day 7 gate acceptance checklist artifact (`docs/reports/mvp-gate-checklist.md`).
 
 ## not delivered
 
@@ -50,6 +51,6 @@
 
 ## next actions (max 5)
 
-1. Run Day 7 gate wrap-up with final acceptance checklist.
+1. Start M2 top-issue fixes (preflight precision, parity evidence depth).
 2. Expand fixture corpus from 5 to 10 docs.
 3. Add manual visual checklist evidence per fixture in parity report.

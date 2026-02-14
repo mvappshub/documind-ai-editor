@@ -12,7 +12,8 @@
 
 1. `docs/reports/mvp-sprint-report.md`
 2. `docs/reports/mvp-parity-report.md`
-3. parity artifacts in `.snapshots/parity/`
+3. `docs/reports/mvp-gate-checklist.md`
+4. parity artifacts in `.snapshots/parity/`
 
 ## acceptance checks
 
@@ -27,6 +28,7 @@
 - Initial page inflation issue was resolved and fixture ranges now pass.
 - Workflow is usable for draft -> paged preview -> print/pdf.
 - Remaining work is incremental quality hardening, not architectural reset.
+- Day 7 acceptance checklist for Gate G1 is documented and aligned with `continue`.
 
 ## if continue (next 5 actions)
 

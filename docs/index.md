@@ -15,4 +15,4 @@
 - `docs/reports/mvp-sprint-report.md`
 - `docs/reports/mvp-parity-report.md`
 - `docs/reports/mvp-gate-decision.md`
-
+- `docs/reports/mvp-gate-checklist.md`
