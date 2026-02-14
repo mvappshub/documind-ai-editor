@@ -120,10 +120,23 @@ const collectPdfTokenChecks = (pdfText, pageMeta) => {
   );
 
   const matchedFooterTokens = footerTokens.filter((token) => pdfText.allText.includes(token));
+  const perPageFooterChecks = pageMeta.map((page, index) => {
+    const expected = (page.footerRight || '').trim();
+    const pageText = (pdfText.pageTexts[index] || '').trim();
+    return {
+      page: index + 1,
+      expectedFooterToken: expected,
+      foundOnSamePage: expected ? pageText.includes(expected) : true,
+    };
+  });
+
+  const allPerPageFooterTokensFound = perPageFooterChecks.every((entry) => entry.foundOnSamePage);
   return {
     footerTokens,
     matchedFooterTokens,
     allFooterTokensFound: footerTokens.every((token) => pdfText.allText.includes(token)),
+    perPageFooterChecks,
+    allPerPageFooterTokensFound,
     pdfPageCount: pdfText.pageCount,
   };
 };
@@ -212,12 +225,20 @@ const run = async () => {
           ? collectPdfTokenChecks(await extractPdfText(pdfPath), pageMeta)
           : null;
 
+        const pdfChecksPass = !pdfTextChecks
+          || (
+            pdfTextChecks.allFooterTokensFound
+            && pdfTextChecks.allPerPageFooterTokensFound
+            && pdfTextChecks.pdfPageCount === pageCount
+          );
+        const parityPass = inRange && pdfChecksPass;
+
         const result = {
           fixture,
           url,
           pageCount,
           expectedRange,
-          parityStatus: inRange ? 'pass' : 'review-needed',
+          parityStatus: parityPass ? 'pass' : 'review-needed',
           layoutChecks,
           pdfTextChecks,
           pageMeta,

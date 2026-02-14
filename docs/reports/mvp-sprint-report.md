@@ -38,6 +38,8 @@
 28. Added full-corpus stability gate (`test:parity:stability`) and verified no unstable fixtures across 3 runs.
 29. Added PDF text extraction checks for page-number footer tokens in parity automation.
 30. Implemented deterministic AI layout pipeline with sanitization and structured section conversion (`utils/aiLayout.ts`), covered by unit tests.
+31. Upgraded PDF checks to strict per-page footer token mapping in parity gate.
+32. Added preflight triage report from automated fixture audit (`docs/reports/preflight-triage-v1.md`).
 
 ## not delivered
 
@@ -62,5 +64,5 @@
 ## next actions (max 5)
 
 1. Start backlog triage for top 3 preflight false-positive cases from real user docs.
-2. Extend PDF checks from token presence to strict per-page mapping.
-3. Add per-page heading/footer token matching against PDF extraction.
+2. Add per-page heading token checks in PDF extraction.
+3. Add preflight severity/confidence labels in UI.

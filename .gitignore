@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .snapshots/parity/
+.snapshots/preflight/
 .env
 .env.local

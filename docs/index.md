@@ -17,3 +17,4 @@
 - `docs/reports/mvp-gate-decision.md`
 - `docs/reports/mvp-gate-checklist.md`
 - `docs/reports/m2-done-criteria.md`
+- `docs/reports/preflight-triage-v1.md`

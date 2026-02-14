@@ -21,8 +21,10 @@ Move from MVP parity baseline to repeatable and trustworthy draft-to-print workf
 - `.snapshots/parity/parity-summary.json`
 - `.snapshots/parity/parity-performance-summary.json`
 - `.snapshots/parity/parity-stability-summary.json`
+- `.snapshots/preflight/preflight-audit.json`
 - `docs/reports/mvp-parity-report.md`
 - `docs/reports/mvp-sprint-report.md`
+- `docs/reports/preflight-triage-v1.md`
 
 ## current status
 

@@ -28,7 +28,7 @@
 - page break parity: acceptable for MVP baseline after Day 4 fix
 - major mismatches count: 0 critical page-count mismatches in fixture thresholds (10/10 pass)
 - layout shell checks: 10/10 fixtures passed automated header/footer shell + sequential page-number checks
-- PDF text checks: 10/10 fixtures passed footer token presence + PDF page-count checks
+- PDF text checks: 10/10 fixtures passed footer token presence, per-page token mapping, and PDF page-count checks
 
 ## findings
 
