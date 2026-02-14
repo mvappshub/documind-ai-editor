@@ -11,7 +11,7 @@ import { applyHeadingPageEndFix } from './utils/preflightAutoFix';
 import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
-import { AlertTriangle, CheckCircle2, FileUp, Sparkles, Download, FileText, ChevronDown, Printer, Ruler } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileUp, Sparkles, Download, FileText, ChevronDown, Printer, Ruler, Undo2 } from 'lucide-react';
 
 const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
@@ -36,6 +36,40 @@ const App: React.FC = () => {
   });
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const aiHistoryRef = useRef<string[]>([]);
+  const [aiRevisionCount, setAiRevisionCount] = useState<number>(0);
+
+  const htmlToPlainText = (html: string): string => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    return (tmp.innerText || '').replace(/\s+/g, ' ').trim();
+  };
+
+  const userAllowsCondense = (request?: string): boolean =>
+    /(shr(n|ň)|zkr(a|á)t|zestru(c|č)ni|sum(ar|m)|condense|summary|tl;dr|abstrakt|krat(s|š)í)/i.test(
+      request || ''
+    );
+
+  const hasRiskyShrink = (beforeHtml: string, afterHtml: string, request?: string): boolean => {
+    if (userAllowsCondense(request)) return false;
+    const beforeLen = htmlToPlainText(beforeHtml).length;
+    const afterLen = htmlToPlainText(afterHtml).length;
+    if (beforeLen < 700) return false;
+    return afterLen / Math.max(beforeLen, 1) < 0.72;
+  };
+
+  const pushAiRevision = (snapshot: string) => {
+    aiHistoryRef.current.push(snapshot);
+    if (aiHistoryRef.current.length > 30) aiHistoryRef.current.shift();
+    setAiRevisionCount(aiHistoryRef.current.length);
+  };
+
+  const handleUndoAiRevision = () => {
+    const previous = aiHistoryRef.current.pop();
+    if (!previous) return;
+    setContent(previous);
+    setAiRevisionCount(aiHistoryRef.current.length);
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -156,7 +190,7 @@ User request: ${customPrompt || ''}`;
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = content;
     const plainTextContext = tempDiv.innerText;
-    const aiContext = `SOURCE_HTML:\n${content}\n\nSOURCE_TEXT:\n${plainTextContext}`;
+    const aiContext = `SOURCE_HTML:\n${content}\n\nSOURCE_TEXT_EXCERPT:\n${plainTextContext.slice(0, 8000)}`;
 
     try {
       const result = await generateAIContent(prompt, aiContext);
@@ -169,6 +203,10 @@ User request: ${customPrompt || ''}`;
             parsed.updatedHtml || content,
             fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
           );
+          if (hasRiskyShrink(content, nextHtml, customPrompt)) {
+            return 'Změnu jsem neaplikoval, protože by nečekaně zkrátila dokument. Napiš přesněji rozsah úpravy, nebo výslovně požádej o zkrácení.';
+          }
+          pushAiRevision(content);
           setContent(nextHtml);
           return safeReply;
         } catch {
@@ -176,12 +214,20 @@ User request: ${customPrompt || ''}`;
             result,
             fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
           );
+          if (hasRiskyShrink(content, fallbackHtml, customPrompt)) {
+            return 'Model vrátil příliš zkrácený výstup, proto jsem ho neaplikoval. Zkus požadavek upřesnit.';
+          }
+          pushAiRevision(content);
           setContent(fallbackHtml);
           return 'Upravil jsem dokument. Pokud chceš jiný styl sazby, napiš přesně jak.';
         }
       }
 
       const nextHtml = aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument');
+      if (hasRiskyShrink(content, nextHtml)) {
+        return 'Změnu jsem neaplikoval, protože by nečekaně zkrátila dokument.';
+      }
+      pushAiRevision(content);
       setContent(nextHtml);
       return 'Hotovo.';
 
@@ -243,6 +289,16 @@ User request: ${customPrompt || ''}`;
           >
             <FileUp className="w-4 h-4" />
             <span className="hidden sm:inline">Import</span>
+          </button>
+
+          <button
+            onClick={handleUndoAiRevision}
+            disabled={aiRevisionCount === 0}
+            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Vrátit poslední AI úpravu"
+          >
+            <Undo2 className="w-4 h-4" />
+            <span className="hidden sm:inline">Zpět</span>
           </button>
 
           <div className="relative">
