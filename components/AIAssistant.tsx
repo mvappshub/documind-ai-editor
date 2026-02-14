@@ -71,6 +71,17 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
               </div>
               <span className="text-sm font-medium text-gray-700 group-hover:text-indigo-900">Make Professional</span>
             </button>
+
+            <button 
+              onClick={() => onAction(AIActionType.CZECH_TYPESET)}
+              disabled={isLoading}
+              className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-indigo-50 hover:border-indigo-200 transition-colors text-left group"
+            >
+              <div className="bg-amber-100 p-2 rounded-md text-amber-700 group-hover:bg-amber-200 transition-colors">
+                <MessageSquare className="w-4 h-4" />
+              </div>
+              <span className="text-sm font-medium text-gray-700 group-hover:text-indigo-900">Czech Typeset</span>
+            </button>
           </div>
         </div>
 

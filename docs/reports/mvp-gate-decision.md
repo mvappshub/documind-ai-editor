@@ -55,6 +55,8 @@ Progress note:
 - Preflight UI now includes rule toggles and threshold controls.
 - Preflight UI now includes optional auto-fix suggestions per issue type.
 - One-click safe fix is implemented for `heading_at_page_end`.
+- Markdown/text import is supported and workflow auto-switches to paged A4 preview.
+- Dedicated `Czech Typeset` AI action is available for fast formatting pass.
 
 ## m2 done criteria
 

@@ -45,6 +45,9 @@
 35. Added preflight rule toggles and threshold controls (min lines, heading buffer) in UI.
 36. Added optional auto-fix suggestions per preflight issue type in UI.
 37. Added one-click safe fix action for `heading_at_page_end` issues.
+38. Added markdown/text import support (`.md`, `.markdown`, `.txt`) for long source texts.
+39. Auto-switch to paged A4 preview after import and AI formatting to avoid endless-page view.
+40. Added dedicated AI action `Czech Typeset` for Czech typesetting-style restructuring.
 
 ## not delivered
 
@@ -69,5 +72,5 @@
 ## next actions (max 5)
 
 1. Start backlog triage for top 3 preflight false-positive cases from real user docs.
-2. Add stronger PDF token matching for repeated short header values.
-3. Add optional one-click safe fixes for orphan/widow cases.
+2. Add optional one-click safe fixes for orphan/widow cases.
+3. Keep collecting real long markdown docs for regression.

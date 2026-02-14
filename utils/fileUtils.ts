@@ -18,6 +18,14 @@ export const readDocxFile = async (file: File): Promise<string> => {
   });
 };
 
+export const readTextFile = async (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve((e.target?.result as string) || '');
+    reader.onerror = (error) => reject(error);
+    reader.readAsText(file, 'utf-8');
+  });
+
 export const saveAsHtml = (content: string, fileName: string) => {
   // Wrap content in a basic HTML structure for better compatibility when opening in Word
   const fullHtml = `

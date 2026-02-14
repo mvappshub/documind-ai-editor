@@ -5,7 +5,7 @@ import { AIAssistant } from './components/AIAssistant';
 import { generateAIContent } from './services/geminiService';
 import { markdownToHtml } from './utils/markdownToHtml';
 import { aiResponseToEditorHtml } from './utils/aiLayout';
-import { readDocxFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
+import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
 import { applyHeadingPageEndFix } from './utils/preflightAutoFix';
@@ -137,12 +137,24 @@ const App: React.FC = () => {
 
     setIsLoading(true);
     try {
-      const html = await readDocxFile(file);
-      setContent(html);
+      const lowerName = file.name.toLowerCase();
+      let html = '';
+
+      if (lowerName.endsWith('.md') || lowerName.endsWith('.markdown') || lowerName.endsWith('.txt')) {
+        const rawText = await readTextFile(file);
+        html = lowerName.endsWith('.txt')
+          ? markdownToHtml(rawText.replace(/\r\n/g, '\n'))
+          : markdownToHtml(rawText);
+      } else {
+        html = await readDocxFile(file);
+      }
+
+      setContent(html || '<p></p>');
       setFileName(file.name);
+      setLayoutMode('paged');
     } catch (error) {
       console.error("Error reading file:", error);
-      alert("Failed to read the .docx file.");
+      alert("Failed to read the file.");
     } finally {
       setIsLoading(false);
       // Reset input
@@ -167,6 +179,13 @@ const App: React.FC = () => {
         break;
       case AIActionType.REWRITE_PROFESSIONAL:
         prompt = PROMPTS.REWRITE_PROFESSIONAL;
+        break;
+      case AIActionType.CZECH_TYPESET:
+        prompt = `Uprav text pro českou sazbu na A4.
+Dodržuj pravidla: jasná hierarchie nadpisů, odstavce 3-6 vět, konzistentní seznamy,
+žádné osamocené nadpisy na konci stránky, logické členění kapitol.
+Vrať pouze čisté sémantické HTML bez inline stylů.
+Použij jen: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th, td.`;
         break;
       case AIActionType.CUSTOM:
         prompt = `Create print-ready Czech book/article copy for A4 layout.
@@ -198,6 +217,7 @@ Task: ${customPrompt || ''}`;
         setContent(prev => summaryHtml + prev);
       } else {
         setContent(nextHtml);
+        setLayoutMode('paged');
       }
 
     } catch (error) {
@@ -243,7 +263,7 @@ Task: ${customPrompt || ''}`;
             type="file" 
             ref={fileInputRef} 
             onChange={handleFileUpload} 
-            accept=".docx" 
+            accept=".docx,.md,.markdown,.txt" 
             className="hidden" 
           />
           
