@@ -6,6 +6,7 @@ interface EditorProps {
   value: string;
   onChange: (content: string) => void;
   readOnly?: boolean;
+  showGuides?: boolean;
 }
 
 const modules = {
@@ -25,7 +26,7 @@ const formats = [
   'color', 'background'
 ];
 
-export const Editor: React.FC<EditorProps> = ({ value, onChange, readOnly = false }) => {
+export const Editor: React.FC<EditorProps> = ({ value, onChange, readOnly = false, showGuides = false }) => {
   const quillRef = useRef<ReactQuill>(null);
   const pageSizeStyle = { width: mm(A4_LAYOUT.pageWidthMm) };
   const rulerPaddingStyle = {
@@ -43,14 +44,17 @@ export const Editor: React.FC<EditorProps> = ({ value, onChange, readOnly = fals
     <div className="editor-print-root flex flex-col items-center w-full bg-gray-100 py-12 pb-40 min-h-screen cursor-text print:bg-white print:p-0 print:m-0 print:min-h-0" onClick={() => quillRef.current?.focus()}>
       
       {/* Dimension Label */}
+      {showGuides && (
       <div className="no-print flex justify-between items-end mb-2 px-1 print:hidden" style={pageSizeStyle}>
         <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">A4 Format</span>
         <span className="text-xs text-gray-500 font-mono">
           {A4_LAYOUT.pageWidthMm} x {A4_LAYOUT.pageHeightMm} mm
         </span>
       </div>
+      )}
 
       {/* Ruler Visual (Top) */}
+      {showGuides && (
       <div
         className="no-print h-6 bg-gray-50 border border-gray-200 mb-1 flex items-end justify-between text-[10px] text-gray-400 select-none print:hidden"
         style={{ ...pageSizeStyle, ...rulerPaddingStyle }}
@@ -63,19 +67,23 @@ export const Editor: React.FC<EditorProps> = ({ value, onChange, readOnly = fals
         <div className="h-1.5 w-px bg-gray-200"></div>
         <div className="h-2 w-px bg-gray-300"></div>
       </div>
+      )}
 
+      {showGuides && (
       <div className="no-print flex justify-between mb-2 px-1 text-[10px] text-gray-400 font-mono print:hidden" style={pageSizeStyle}>
         <span>Left/Right margin: {A4_LAYOUT.marginLeftMm}mm</span>
         <span>
           Text area: {contentWidthMm} x {contentHeightMm}mm
         </span>
       </div>
+      )}
 
       <div
         className="document-paper mx-auto bg-white text-gray-900 cursor-auto shadow-xl print:shadow-none print:m-0 print:w-full print:max-w-none relative"
         style={paperStyle}
         onClick={(e) => e.stopPropagation()}
       >
+        {showGuides && (
         <div className="no-print pointer-events-none absolute inset-0 z-[6] print:hidden">
           <div
             className="absolute border border-dashed border-indigo-200"
@@ -101,6 +109,7 @@ export const Editor: React.FC<EditorProps> = ({ value, onChange, readOnly = fals
             Footer safe zone
           </div>
         </div>
+        )}
 
         <ReactQuill 
           ref={quillRef}

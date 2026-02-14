@@ -18,10 +18,11 @@ const App: React.FC = () => {
   );
   const [content, setContent] = useState<string>('<h1>Welcome to DocuMind</h1><p>Start typing or upload a .docx file to begin...</p>');
   const [fileName, setFileName] = useState<string>('Untitled Document');
-  const [isAIOpen, setIsAIOpen] = useState<boolean>(true);
+  const [isAIOpen, setIsAIOpen] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
-  const [showPreflight, setShowPreflight] = useState<boolean>(true);
+  const [showPreflight, setShowPreflight] = useState<boolean>(false);
+  const [showGuides, setShowGuides] = useState<boolean>(false);
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
     PreflightOptions,
@@ -61,6 +62,17 @@ const App: React.FC = () => {
     };
 
     loadFixture();
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsAIOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   useEffect(() => {
@@ -181,7 +193,7 @@ Task: ${customPrompt || ''}`;
       {!isCaptureMode && (
         <header className="no-print bg-white border-b border-gray-200 h-16 px-4 flex items-center justify-between sticky top-0 z-20 shadow-sm print:hidden">
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
+          <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center text-white">
             <FileText className="w-6 h-6" />
           </div>
           <div>
@@ -189,7 +201,7 @@ Task: ${customPrompt || ''}`;
               type="text" 
               value={fileName.replace(/\.(docx|doc|txt)$/i, '')}
               onChange={(e) => setFileName(e.target.value)}
-              className="font-semibold text-gray-800 focus:outline-none focus:border-b-2 focus:border-indigo-500 bg-transparent"
+              className="font-semibold text-gray-800 focus:outline-none focus:border-b-2 focus:border-emerald-500 bg-transparent"
             />
             <p className="text-xs text-gray-500">Auto-saved locally</p>
           </div>
@@ -256,8 +268,8 @@ Task: ${customPrompt || ''}`;
             onClick={() => setIsAIOpen(!isAIOpen)}
             className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md transition-colors ${
               isAIOpen 
-                ? 'bg-indigo-100 text-indigo-700 border border-indigo-200' 
-                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-md'
+                ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' 
+                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -274,18 +286,22 @@ Task: ${customPrompt || ''}`;
             title="Toggle preflight checks"
           >
             <Ruler className="w-4 h-4" />
-            <span className="hidden sm:inline">Preflight</span>
+            <span className="hidden sm:inline">Preflight {preflightIssues.length}</span>
             <span className="text-xs px-1.5 py-0.5 rounded bg-white/70 border border-current/20">
               {preflightIssues.length}
             </span>
           </button>
 
           <button
-            className="no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border border-emerald-200 text-emerald-700 bg-emerald-50"
-            title="Unified write mode"
-            disabled
+            onClick={() => setShowGuides((prev) => !prev)}
+            className={`no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border ${
+              showGuides
+                ? 'border-emerald-200 text-emerald-700 bg-emerald-50'
+                : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
+            }`}
+            title="Toggle page guides"
           >
-            <span className="hidden sm:inline">Unified Write Mode</span>
+            <span className="hidden sm:inline">{showGuides ? 'Hide Guides' : 'Show Guides'}</span>
           </button>
         </div>
         </header>
@@ -295,15 +311,16 @@ Task: ${customPrompt || ''}`;
       <main className="flex-1 relative flex overflow-hidden">
         
         {/* Editor Area */}
-        <div className={`print-area flex-1 overflow-y-auto transition-all duration-300 ${isAIOpen ? 'mr-80' : ''} print:mr-0`}>
+        <div className="print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0">
           <Editor
             value={content}
             onChange={setContent}
             readOnly={isLoading}
+            showGuides={showGuides}
           />
         </div>
 
-        {/* AI Sidebar */}
+        {/* AI Command Panel */}
         <div className={`no-print print:hidden ${isCaptureMode ? 'hidden' : ''}`}>
           <AIAssistant 
             isOpen={isAIOpen} 
@@ -324,7 +341,7 @@ Task: ${customPrompt || ''}`;
         )}
       </main>
 
-      {showPreflight && (
+      {showPreflight && preflightIssues.length > 0 && (
         <aside className="no-print fixed left-4 bottom-4 z-40 w-[360px] max-h-[50vh] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
             <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
