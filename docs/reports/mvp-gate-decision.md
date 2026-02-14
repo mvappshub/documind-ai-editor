@@ -35,8 +35,8 @@
 1. Start top-3 preflight false-positive triage on real-user documents.
 2. Track mitigations in M2 report updates.
 3. Keep parity CI + stability gate as release gates for layout changes.
-4. Add per-page heading token checks against PDF extraction.
-5. Add preflight severity/confidence labels in UI.
+4. Add preflight severity/confidence labels in UI.
+5. Add stronger PDF token matching for repeated short header values.
 
 Progress note:
 
@@ -49,6 +49,7 @@ Progress note:
 - PDF text extraction checks for footer token presence are implemented and passing.
 - Deterministic AI output conversion is implemented (sanitized structured HTML insertion).
 - PDF checks now include strict per-page footer token mapping.
+- PDF checks now include strict per-page header token mapping.
 - Preflight audit/triage v1 is documented for fixture corpus.
 
 ## m2 done criteria

@@ -130,13 +130,34 @@ const collectPdfTokenChecks = (pdfText, pageMeta) => {
     };
   });
 
+  const perPageHeaderChecks = pageMeta.map((page, index) => {
+    const expectedLeft = (page.headerLeft || '').trim();
+    const expectedRight = (page.headerRight || '').trim();
+    const pageText = (pdfText.pageTexts[index] || '').trim();
+    const shouldCheckLeft = expectedLeft.length >= 3;
+    const shouldCheckRight = expectedRight.length >= 3;
+
+    return {
+      page: index + 1,
+      expectedHeaderLeft: expectedLeft,
+      expectedHeaderRight: expectedRight,
+      leftFoundOnSamePage: shouldCheckLeft ? pageText.includes(expectedLeft) : true,
+      rightFoundOnSamePage: shouldCheckRight ? pageText.includes(expectedRight) : true,
+    };
+  });
+
   const allPerPageFooterTokensFound = perPageFooterChecks.every((entry) => entry.foundOnSamePage);
+  const allPerPageHeaderTokensFound = perPageHeaderChecks.every(
+    (entry) => entry.leftFoundOnSamePage && entry.rightFoundOnSamePage
+  );
   return {
     footerTokens,
     matchedFooterTokens,
     allFooterTokensFound: footerTokens.every((token) => pdfText.allText.includes(token)),
     perPageFooterChecks,
     allPerPageFooterTokensFound,
+    perPageHeaderChecks,
+    allPerPageHeaderTokensFound,
     pdfPageCount: pdfText.pageCount,
   };
 };
@@ -229,6 +250,7 @@ const run = async () => {
           || (
             pdfTextChecks.allFooterTokensFound
             && pdfTextChecks.allPerPageFooterTokensFound
+            && pdfTextChecks.allPerPageHeaderTokensFound
             && pdfTextChecks.pdfPageCount === pageCount
           );
         const parityPass = inRange && pdfChecksPass;

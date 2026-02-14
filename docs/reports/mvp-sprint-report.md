@@ -40,6 +40,7 @@
 30. Implemented deterministic AI layout pipeline with sanitization and structured section conversion (`utils/aiLayout.ts`), covered by unit tests.
 31. Upgraded PDF checks to strict per-page footer token mapping in parity gate.
 32. Added preflight triage report from automated fixture audit (`docs/reports/preflight-triage-v1.md`).
+33. Extended strict per-page PDF checks to page header tokens.
 
 ## not delivered
 
@@ -64,5 +65,5 @@
 ## next actions (max 5)
 
 1. Start backlog triage for top 3 preflight false-positive cases from real user docs.
-2. Add per-page heading token checks in PDF extraction.
-3. Add preflight severity/confidence labels in UI.
+2. Add preflight severity/confidence labels in UI.
+3. Add stronger PDF token matching for repeated short header values.
