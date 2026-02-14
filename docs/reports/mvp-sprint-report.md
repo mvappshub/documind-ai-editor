@@ -43,6 +43,7 @@
 33. Extended strict per-page PDF checks to page header tokens.
 34. Added preflight severity/confidence labels in UI issue cards.
 35. Added preflight rule toggles and threshold controls (min lines, heading buffer) in UI.
+36. Added optional auto-fix suggestions per preflight issue type in UI.
 
 ## not delivered
 
@@ -68,4 +69,4 @@
 
 1. Start backlog triage for top 3 preflight false-positive cases from real user docs.
 2. Add stronger PDF token matching for repeated short header values.
-3. Add optional auto-fix suggestions per preflight issue type.
+3. Add optional one-click safe fixes for heading-at-page-end.

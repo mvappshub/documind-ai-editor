@@ -7,6 +7,7 @@ import { markdownToHtml } from './utils/markdownToHtml';
 import { aiResponseToEditorHtml } from './utils/aiLayout';
 import { readDocxFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
+import { suggestionForIssueType } from './utils/preflightSuggestions';
 import { AIActionType } from './types';
 import { DEFAULT_PAGED_LAYOUT_POLICY, type PagedLayoutPolicy } from './types/pagedPolicy';
 import { PROMPTS } from './constants';
@@ -582,6 +583,9 @@ Task: ${customPrompt || ''}`;
                     </span>
                   </div>
                   <p className="text-sm text-amber-900 mt-1">{issue.message}</p>
+                  <p className="text-xs text-amber-900/80 mt-1">
+                    Fix suggestion: {suggestionForIssueType(issue.type)}
+                  </p>
                   {issue.excerpt && (
                     <p className="text-xs text-amber-800/90 mt-1 italic">"{issue.excerpt}"</p>
                   )}
