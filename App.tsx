@@ -127,6 +127,9 @@ const App: React.FC = () => {
     let prompt = '';
     
     switch (type) {
+      case AIActionType.SMART_TYPESET:
+        prompt = PROMPTS.SMART_TYPESET;
+        break;
       case AIActionType.FIX_GRAMMAR:
         prompt = PROMPTS.FIX_GRAMMAR;
         break;
@@ -154,26 +157,18 @@ Task: ${customPrompt || ''}`;
         break;
     }
 
-    // Getting plain text context from HTML (simplified)
+    // Provide both semantic HTML and plain text context for better AI restructuring.
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = content;
     const plainTextContext = tempDiv.innerText;
+    const aiContext = `SOURCE_HTML:\n${content}\n\nSOURCE_TEXT:\n${plainTextContext}`;
 
     try {
-      const result = await generateAIContent(prompt, plainTextContext);
+      const result = await generateAIContent(prompt, aiContext);
       const nextHtml = aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument');
       
-      // If summarizing, we might want to alert or append. 
-      // If rewriting/fixing, we ideally replace. 
-      // For simplicity in this demo, we append the AI result or replace if it's a full rewrite.
-      
-      if (type === AIActionType.SUMMARIZE) {
-        // Create a nice summary box
-        const summaryHtml = `<blockquote><p><strong>Summary:</strong> ${(result || '').replace(/\n/g, ' ')}</p></blockquote>`;
-        setContent(prev => summaryHtml + prev);
-      } else {
-        setContent(nextHtml);
-      }
+      // All content-improving actions replace document content to keep deterministic layout.
+      setContent(nextHtml);
 
     } catch (error) {
       alert("AI Error: " + (error as Error).message);

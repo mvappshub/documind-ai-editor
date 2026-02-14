@@ -41,6 +41,20 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
           <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-2">
             <button 
+              onClick={() => onAction(AIActionType.SMART_TYPESET)}
+              disabled={isLoading}
+              className="col-span-2 flex items-center gap-3 p-3 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 transition-colors text-left group"
+            >
+              <div className="bg-emerald-200 p-2 rounded-md text-emerald-800 group-hover:bg-emerald-300 transition-colors">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-emerald-900">Smart Czech Typeset</span>
+                <span className="text-xs text-emerald-800/90">Proaktivní sazba podle významu textu (nadpisy, odstavce, seznamy, tabulky)</span>
+              </div>
+            </button>
+
+            <button 
               onClick={() => onAction(AIActionType.FIX_GRAMMAR)}
               disabled={isLoading}
               className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-emerald-50 hover:border-emerald-200 transition-colors text-left group"
@@ -48,18 +62,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
               <div className="bg-emerald-100 p-2 rounded-md text-emerald-700 group-hover:bg-emerald-200 transition-colors">
                 <SpellCheck className="w-4 h-4" />
               </div>
-              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-900">Fix Grammar</span>
-            </button>
-
-            <button 
-              onClick={() => onAction(AIActionType.SUMMARIZE)}
-              disabled={isLoading}
-              className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-emerald-50 hover:border-emerald-200 transition-colors text-left group"
-            >
-              <div className="bg-emerald-100 p-2 rounded-md text-emerald-700 group-hover:bg-emerald-200 transition-colors">
-                <FileText className="w-4 h-4" />
-              </div>
-              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-900">Summarize</span>
+              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-900">Polish Language</span>
             </button>
 
             <button 
@@ -74,6 +77,17 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
             </button>
 
             <button 
+              onClick={() => onAction(AIActionType.SUMMARIZE)}
+              disabled={isLoading}
+              className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-emerald-50 hover:border-emerald-200 transition-colors text-left group"
+            >
+              <div className="bg-emerald-100 p-2 rounded-md text-emerald-700 group-hover:bg-emerald-200 transition-colors">
+                <FileText className="w-4 h-4" />
+              </div>
+              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-900">Condense & Structure</span>
+            </button>
+
+            <button 
               onClick={() => onAction(AIActionType.CZECH_TYPESET)}
               disabled={isLoading}
               className="flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:bg-emerald-50 hover:border-emerald-200 transition-colors text-left group"
@@ -81,7 +95,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
               <div className="bg-emerald-100 p-2 rounded-md text-emerald-700 group-hover:bg-emerald-200 transition-colors">
                 <MessageSquare className="w-4 h-4" />
               </div>
-              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-900">Czech Typeset</span>
+              <span className="text-sm font-medium text-gray-700 group-hover:text-emerald-900">Strict Czech Rules</span>
             </button>
           </div>
         </div>
