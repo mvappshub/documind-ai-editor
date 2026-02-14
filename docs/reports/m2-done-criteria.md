@@ -1,0 +1,31 @@
+# m2 done criteria (parity hardening)
+
+## objective
+
+Move from MVP parity baseline to repeatable and trustworthy draft-to-print workflow evidence.
+
+## criteria
+
+1. Parity CI gate is green on all 10 fixtures (`npm run test:parity:ci`).
+2. Repeated run stability is demonstrated (`REPEAT_COUNT=3`) with no unstable fixtures.
+3. Layout evidence depth exists per fixture (`layoutChecks`, `pageMeta`) in parity artifacts.
+4. Manual visual checklist exists and is current for all fixtures in parity report.
+5. Preflight tuning changes are documented and verified in build + parity runs.
+6. Top 3 known preflight false positives are either fixed or explicitly documented as mitigations.
+
+## evidence files
+
+- `.snapshots/parity/parity-results.json`
+- `.snapshots/parity/parity-summary.json`
+- `.snapshots/parity/parity-performance-summary.json`
+- `docs/reports/mvp-parity-report.md`
+- `docs/reports/mvp-sprint-report.md`
+
+## current status
+
+- criteria 1: pass
+- criteria 2: pass (long fixture repeat sanity)
+- criteria 3: pass
+- criteria 4: pass
+- criteria 5: pass
+- criteria 6: pending (needs real-user corpus triage)

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test:parity": "node scripts/parity-capture.mjs",
     "parity:capture": "node scripts/parity-capture.mjs",
-    "test:parity:ci": "cross-env FAIL_ON_REVIEW=1 node scripts/parity-capture.mjs"
+    "test:parity:ci": "cross-env FAIL_ON_REVIEW=1 node scripts/parity-capture.mjs",
+    "test:parity:perf": "cross-env REPEAT_COUNT=3 FIXTURE_FILTER=doc-10-long-flow node scripts/parity-capture.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.41.0",

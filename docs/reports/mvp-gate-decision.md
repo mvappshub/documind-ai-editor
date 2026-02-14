@@ -32,17 +32,23 @@
 
 ## if continue (next 5 actions)
 
-1. Add manual visual checklist per fixture (header/footer alignment, page-number consistency).
-2. Tune preflight precision to reduce false positives.
-3. Verify performance sanity on long text fixture with repeated parity runs.
-4. Start M2 fixes for top issues from parity/preflight findings.
-5. Define M2 done criteria for parity evidence depth.
+1. Add PDF text extraction for footer/header token verification.
+2. Run repeated stability pass over full 10-fixture corpus.
+3. Start top-3 preflight false-positive triage on real-user documents.
+4. Track mitigations in M2 report updates.
+5. Keep parity CI as release gate for layout changes.
 
 Progress note:
 
 - CI parity gate is now implemented and passing on current fixture set.
 - Day 6 paged controls polish is implemented (presets + reset + compact settings panel).
 - Fixture corpus was expanded from 5 to 10 docs and parity CI remains green.
+- Manual visual checklist is complete for all 10 fixtures.
+- Preflight noise tuning and long-fixture repeated performance sanity are complete.
+
+## m2 done criteria
+
+See `docs/reports/m2-done-criteria.md`.
 
 ## if stop-and-reframe (next 5 actions)
 

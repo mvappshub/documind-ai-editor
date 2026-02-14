@@ -24,9 +24,10 @@
 
 ## metrics
 
-- preview vs pdf visual parity: artifacts generated, manual visual diff pending
+- preview vs pdf visual parity: artifacts generated, manual visual checklist completed
 - page break parity: acceptable for MVP baseline after Day 4 fix
 - major mismatches count: 0 critical page-count mismatches in fixture thresholds (10/10 pass)
+- layout shell checks: 10/10 fixtures passed automated header/footer shell + sequential page-number checks
 
 ## findings
 
@@ -35,9 +36,35 @@
 3. After fix, all fixture page-count results are in expected ranges.
 4. Capture mode now hides top app chrome and sidebar, producing clean layout-only artifacts.
 5. Corpus now covers 10 fixture documents including structured, list-heavy, table-heavy, and longer flow text.
+6. Added layout evidence depth in parity JSON (`layoutChecks`, `pageMeta`) for each fixture.
+
+## manual visual checklist (2026-02-14)
+
+| fixture | page shell | header/footer render | page number continuity | status | evidence |
+|---|---|---|---|---|---|
+| doc-01-short-article | pass | pass | pass | pass | `.snapshots/parity/doc-01-short-article.png` + `.pdf` |
+| doc-02-long-article | pass | pass | pass | pass | `.snapshots/parity/doc-02-long-article.png` + `.pdf` |
+| doc-03-heading-dense | pass | pass | pass | pass | `.snapshots/parity/doc-03-heading-dense.png` + `.pdf` |
+| doc-04-lists | pass | pass | pass | pass | `.snapshots/parity/doc-04-lists.png` + `.pdf` |
+| doc-05-table-near-break | pass | pass | pass | pass | `.snapshots/parity/doc-05-table-near-break.png` + `.pdf` |
+| doc-06-structured-guide | pass | pass | pass | pass | `.snapshots/parity/doc-06-structured-guide.png` + `.pdf` |
+| doc-07-checklist-heavy | pass | pass | pass | pass | `.snapshots/parity/doc-07-checklist-heavy.png` + `.pdf` |
+| doc-08-academic-tone | pass | pass | pass | pass | `.snapshots/parity/doc-08-academic-tone.png` + `.pdf` |
+| doc-09-table-report | pass | pass | pass | pass | `.snapshots/parity/doc-09-table-report.png` + `.pdf` |
+| doc-10-long-flow | pass | pass | pass | pass | `.snapshots/parity/doc-10-long-flow.png` + `.pdf` |
+
+## performance sanity (long fixture)
+
+- command: `npm run test:parity:perf`
+- fixture scope: `doc-10-long-flow`
+- repeats: 3
+- run durations: 2163 ms, 1858 ms, 2322 ms
+- average: 2114.33 ms
+- unstable fixtures across repeats: none
+- evidence: `.snapshots/parity/parity-performance-summary.json`
 
 ## recommended fixes
 
-1. Add regression alert when `parityStatus !== pass` in CI.
-2. Add basic textual extraction from PDF for spot-checking footer page numbers.
-3. Continue to gate-decision draft with current MVP evidence.
+1. Add PDF text extraction for footer/header token verification.
+2. Extend performance sanity run to all 10 fixtures with `REPEAT_COUNT=3`.
+3. Continue M2 hardening for preflight precision.

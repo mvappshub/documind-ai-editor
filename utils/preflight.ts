@@ -14,6 +14,8 @@ interface PreflightOptions {
   marginBottomMm?: number;
   minLinesPerFragment?: number;
   minLinesAfterHeading?: number;
+  minBlockChars?: number;
+  maxIssuesPerTypePerPage?: number;
 }
 
 const MM_TO_PX = 96 / 25.4;
@@ -24,6 +26,8 @@ const defaultOptions: Required<PreflightOptions> = {
   marginBottomMm: 25,
   minLinesPerFragment: 2,
   minLinesAfterHeading: 2,
+  minBlockChars: 60,
+  maxIssuesPerTypePerPage: 2,
 };
 
 const uniqueLineRects = (rects: DOMRect[]): DOMRect[] => {
@@ -47,6 +51,7 @@ export const analyzePreflight = (
 ): PreflightIssue[] => {
   const cfg = { ...defaultOptions, ...options };
   const issues: PreflightIssue[] = [];
+  const issueCounters = new Map<string, number>();
 
   const style = window.getComputedStyle(editorEl);
   const paddingTopPx = parseFloat(style.paddingTop || '0') || 0;
@@ -65,11 +70,22 @@ export const analyzePreflight = (
   const blockSelector = 'p, li';
   const blocks = Array.from(editorEl.querySelectorAll(blockSelector));
 
+  const canPushIssue = (type: PreflightIssueType, page: number): boolean => {
+    const key = `${type}-${page}`;
+    const used = issueCounters.get(key) || 0;
+    if (used >= cfg.maxIssuesPerTypePerPage) return false;
+    issueCounters.set(key, used + 1);
+    return true;
+  };
+
   for (const block of blocks) {
+    const blockExcerpt = excerptFrom(block);
+    if (blockExcerpt.length < cfg.minBlockChars) continue;
+
     const range = document.createRange();
     range.selectNodeContents(block);
     const rects = uniqueLineRects(Array.from(range.getClientRects()));
-    if (rects.length < 2) continue;
+    if (rects.length <= cfg.minLinesPerFragment) continue;
 
     const linePages = rects.map((rect) => {
       const yContent = rect.top - editorRect.top - paddingTopPx;
@@ -88,9 +104,9 @@ export const analyzePreflight = (
     const lastPage = pages[pages.length - 1];
     const firstCount = pageLineCounts.get(firstPage) || 0;
     const lastCount = pageLineCounts.get(lastPage) || 0;
-    const excerpt = excerptFrom(block);
+    const excerpt = blockExcerpt;
 
-    if (firstCount < cfg.minLinesPerFragment) {
+    if (firstCount < cfg.minLinesPerFragment && canPushIssue('orphan', firstPage)) {
       issues.push({
         id: `orphan-${firstPage}-${excerpt}`,
         type: 'orphan',
@@ -100,7 +116,7 @@ export const analyzePreflight = (
       });
     }
 
-    if (lastCount < cfg.minLinesPerFragment) {
+    if (lastCount < cfg.minLinesPerFragment && canPushIssue('widow', lastPage)) {
       issues.push({
         id: `widow-${lastPage}-${excerpt}`,
         type: 'widow',
@@ -121,6 +137,8 @@ export const analyzePreflight = (
     if (remainder >= cfg.minLinesAfterHeading * lineHeightPx) continue;
 
     const page = pageIndexForY(headingBottomContentY);
+    if (!canPushIssue('heading_at_page_end', page)) continue;
+
     issues.push({
       id: `heading-${page}-${excerptFrom(heading)}`,
       type: 'heading_at_page_end',
@@ -132,4 +150,3 @@ export const analyzePreflight = (
 
   return issues.slice(0, 30);
 };
-

@@ -34,3 +34,4 @@ Runtime fixture files currently live in `public/golden-docs/` so they can be loa
 
 - Local capture: `npm run test:parity`
 - CI-style gate (fail on review-needed): `npm run test:parity:ci`
+- Long-text repeat sanity: `npm run test:parity:perf`

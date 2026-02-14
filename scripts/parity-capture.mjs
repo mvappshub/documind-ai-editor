@@ -7,7 +7,12 @@ import { chromium } from 'playwright';
 const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:4173';
 const START_SERVER = process.env.START_SERVER !== '0';
 const FAIL_ON_REVIEW = process.env.FAIL_ON_REVIEW === '1';
-const FIXTURES = [
+const REPEAT_COUNT = Math.max(1, Number.parseInt(process.env.REPEAT_COUNT || '1', 10));
+const FIXTURE_FILTER = (process.env.FIXTURE_FILTER || '')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
+const ALL_FIXTURES = [
   'doc-01-short-article',
   'doc-02-long-article',
   'doc-03-heading-dense',
@@ -19,6 +24,9 @@ const FIXTURES = [
   'doc-09-table-report',
   'doc-10-long-flow',
 ];
+const FIXTURES = FIXTURE_FILTER.length
+  ? ALL_FIXTURES.filter((fixture) => FIXTURE_FILTER.includes(fixture))
+  : ALL_FIXTURES;
 
 const EXPECTED_PAGE_RANGES = {
   'doc-01-short-article': { min: 1, max: 2 },
@@ -34,6 +42,48 @@ const EXPECTED_PAGE_RANGES = {
 };
 
 const outDir = path.resolve('.snapshots/parity');
+
+const parsePageNumber = (value) => {
+  const normalized = (value || '').trim();
+  const direct = Number.parseInt(normalized, 10);
+  if (Number.isFinite(direct)) return direct;
+
+  const roman = normalized.toUpperCase();
+  if (!roman) return null;
+  const romanMap = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+  let total = 0;
+  for (let i = 0; i < roman.length; i += 1) {
+    const current = romanMap[roman[i]];
+    const next = romanMap[roman[i + 1]];
+    if (!current) return null;
+    if (next && current < next) {
+      total -= current;
+    } else {
+      total += current;
+    }
+  }
+  return total > 0 ? total : null;
+};
+
+const collectLayoutChecks = (pageMeta) => {
+  const pageNumbers = pageMeta
+    .map((page) => parsePageNumber(page.footerRight))
+    .filter((value) => Number.isFinite(value));
+
+  let pageNumbersSequential = false;
+  if (pageNumbers.length > 0) {
+    pageNumbersSequential = pageNumbers.every(
+      (value, index) => index === 0 || value === pageNumbers[index - 1] + 1
+    );
+  }
+
+  return {
+    headerZonePresentOnAllPages: pageMeta.every((page) => page.hasHeader),
+    footerZonePresentOnAllPages: pageMeta.every((page) => page.hasFooter),
+    pageNumbersDetected: pageNumbers.length,
+    pageNumbersSequential,
+  };
+};
 
 const waitForServer = async (url, timeoutMs = 30000) => {
   const start = Date.now();
@@ -66,49 +116,119 @@ const run = async () => {
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 1600, height: 2200 } });
 
-    const results = [];
+    const runReports = [];
+    const allReviewNeeded = [];
 
-    for (const fixture of FIXTURES) {
-      const url = `${BASE_URL}/?fixture=${fixture}&mode=paged&capture=1`;
-      await page.goto(url, { waitUntil: 'networkidle' });
-      await page.waitForTimeout(1200);
-      await page.waitForSelector('.a4-sheet', { timeout: 5000 });
+    for (let runIndex = 0; runIndex < REPEAT_COUNT; runIndex += 1) {
+      const runStartedAt = Date.now();
+      const results = [];
+      const shouldCaptureArtifacts = runIndex === REPEAT_COUNT - 1;
 
-      const pageCount = await page.locator('.a4-sheet').count();
-      const expectedRange = EXPECTED_PAGE_RANGES[fixture];
-      const inRange =
-        expectedRange &&
-        pageCount >= expectedRange.min &&
-        pageCount <= expectedRange.max;
-      const screenshotPath = path.join(outDir, `${fixture}.png`);
-      const pdfPath = path.join(outDir, `${fixture}.pdf`);
+      for (const fixture of FIXTURES) {
+        const url = `${BASE_URL}/?fixture=${fixture}&mode=paged&capture=1`;
+        await page.goto(url, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(1200);
+        await page.waitForSelector('.a4-sheet', { timeout: 5000 });
 
-      const printArea = page.locator('.print-area');
-      await printArea.screenshot({ path: screenshotPath });
-      await page.pdf({ path: pdfPath, format: 'A4', printBackground: true });
+        const pageCount = await page.locator('.a4-sheet').count();
+        const expectedRange = EXPECTED_PAGE_RANGES[fixture];
+        const inRange =
+          expectedRange &&
+          pageCount >= expectedRange.min &&
+          pageCount <= expectedRange.max;
 
-      results.push({
-        fixture,
-        url,
-        pageCount,
-        expectedRange,
-        parityStatus: inRange ? 'pass' : 'review-needed',
-        screenshotPath: path.relative(process.cwd(), screenshotPath),
-        pdfPath: path.relative(process.cwd(), pdfPath),
-      });
+        const pageMeta = await page.locator('.a4-sheet').evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const header = node.querySelector('.a4-sheet-header');
+            const footer = node.querySelector('.a4-sheet-footer');
+            const headerSpans = header ? Array.from(header.querySelectorAll('span')) : [];
+            const footerSpans = footer ? Array.from(footer.querySelectorAll('span')) : [];
+
+            return {
+              hasHeader: Boolean(header),
+              hasFooter: Boolean(footer),
+              headerLeft: headerSpans[0]?.textContent?.trim() || '',
+              headerRight: headerSpans[1]?.textContent?.trim() || '',
+              footerLeft: footerSpans[0]?.textContent?.trim() || '',
+              footerRight: footerSpans[1]?.textContent?.trim() || '',
+            };
+          })
+        );
+
+        const layoutChecks = collectLayoutChecks(pageMeta);
+        const screenshotPath = path.join(outDir, `${fixture}.png`);
+        const pdfPath = path.join(outDir, `${fixture}.pdf`);
+
+        if (shouldCaptureArtifacts) {
+          const printArea = page.locator('.print-area');
+          await printArea.screenshot({ path: screenshotPath });
+          await page.pdf({ path: pdfPath, format: 'A4', printBackground: true });
+        }
+
+        const result = {
+          fixture,
+          url,
+          pageCount,
+          expectedRange,
+          parityStatus: inRange ? 'pass' : 'review-needed',
+          layoutChecks,
+          pageMeta,
+          screenshotPath: shouldCaptureArtifacts ? path.relative(process.cwd(), screenshotPath) : null,
+          pdfPath: shouldCaptureArtifacts ? path.relative(process.cwd(), pdfPath) : null,
+        };
+        results.push(result);
+      }
+
+      const runDurationMs = Date.now() - runStartedAt;
+      runReports.push({ run: runIndex + 1, durationMs: runDurationMs, results });
+      allReviewNeeded.push(...results.filter((result) => result.parityStatus !== 'pass').map((result) => result.fixture));
     }
 
     await browser.close();
 
+    const latestRun = runReports[runReports.length - 1];
+    const pageCountsByFixture = new Map();
+    for (const runReport of runReports) {
+      for (const fixtureResult of runReport.results) {
+        if (!pageCountsByFixture.has(fixtureResult.fixture)) {
+          pageCountsByFixture.set(fixtureResult.fixture, []);
+        }
+        pageCountsByFixture.get(fixtureResult.fixture).push(fixtureResult.pageCount);
+      }
+    }
+
+    const unstableFixtures = Array.from(pageCountsByFixture.entries())
+      .filter(([, pageCounts]) => new Set(pageCounts).size > 1)
+      .map(([fixture, pageCounts]) => ({ fixture, pageCounts }));
+    const durationMs = runReports.map((runReport) => runReport.durationMs);
+    const durationTotal = durationMs.reduce((sum, value) => sum + value, 0);
+    const summary = {
+      repeatCount: REPEAT_COUNT,
+      fixtures: FIXTURES,
+      runDurationsMs: durationMs,
+      durationMinMs: Math.min(...durationMs),
+      durationMaxMs: Math.max(...durationMs),
+      durationAvgMs: Number((durationTotal / durationMs.length).toFixed(2)),
+      unstableFixtures,
+    };
+
     const reportPath = path.join(outDir, 'parity-results.json');
-    await fs.writeFile(reportPath, JSON.stringify(results, null, 2), 'utf-8');
-    const reviewNeeded = results.filter((r) => r.parityStatus !== 'pass');
+    const runsPath = path.join(outDir, 'parity-runs.json');
+    const summaryPath = path.join(outDir, 'parity-summary.json');
+    await fs.writeFile(reportPath, JSON.stringify(latestRun.results, null, 2), 'utf-8');
+    await fs.writeFile(runsPath, JSON.stringify(runReports, null, 2), 'utf-8');
+    await fs.writeFile(summaryPath, JSON.stringify(summary, null, 2), 'utf-8');
+    const reviewNeeded = latestRun.results.filter((r) => r.parityStatus !== 'pass');
     console.log(`Parity capture complete. Results: ${path.relative(process.cwd(), reportPath)}`);
+    console.log(`Run summary: ${path.relative(process.cwd(), summaryPath)}`);
     if (reviewNeeded.length) {
       console.log(`Fixtures requiring review: ${reviewNeeded.map((r) => r.fixture).join(', ')}`);
     }
-    if (FAIL_ON_REVIEW && reviewNeeded.length) {
-      throw new Error('Parity CI failed: one or more fixtures are review-needed.');
+    if (summary.unstableFixtures.length) {
+      console.log(`Unstable fixtures across repeated runs: ${summary.unstableFixtures.map((item) => item.fixture).join(', ')}`);
+    }
+    if (FAIL_ON_REVIEW && (allReviewNeeded.length || summary.unstableFixtures.length)) {
+      throw new Error('Parity CI failed: one or more fixtures are review-needed or unstable.');
     }
   } finally {
     if (devServer && !devServer.killed) {

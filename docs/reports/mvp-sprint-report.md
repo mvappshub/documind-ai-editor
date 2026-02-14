@@ -30,14 +30,18 @@
 20. Added hide/show toggle for advanced paged settings to reduce UI clutter.
 21. Added Day 7 gate acceptance checklist artifact (`docs/reports/mvp-gate-checklist.md`).
 22. Expanded fixture corpus from 5 to 10 docs and validated it in parity CI.
+23. Added parity evidence-depth capture (`layoutChecks`, `pageMeta`) in parity automation output.
+24. Completed manual visual checklist for all 10 fixtures in parity report.
+25. Added long-text repeated performance sanity run and evidence artifact.
+26. Tuned preflight signal quality (ignore short blocks + per-page/type issue caps).
 
 ## not delivered
 
-1. Manual visual checklist evidence per fixture in parity report.
+1. None for M1/M2 handoff scope.
 
 ## key blockers
 
-1. No blocking issue for Day 7 closeout.
+1. No blocking issue for current handoff.
 
 ## technical notes
 
@@ -49,9 +53,10 @@
 - Day 3 parity capture completed; results stored in `.snapshots/parity/parity-results.json`.
 - Day 4 parity rerun after fix: all fixtures are in expected page-count ranges.
 - Day 5 visual pass completed with clean artifacts (no top UI contamination).
+- M2 hardening baseline started: parity evidence depth + preflight noise tuning.
 
 ## next actions (max 5)
 
-1. Start M2 top-issue fixes (preflight precision, parity evidence depth).
-2. Add manual visual checklist evidence per fixture in parity report.
-3. Verify performance sanity on long text fixture over repeated runs.
+1. Add PDF text extraction for footer/header token verification.
+2. Run `REPEAT_COUNT=3` stability pass across full 10-fixture corpus.
+3. Start backlog triage for top 3 preflight false-positive cases from real user docs.
