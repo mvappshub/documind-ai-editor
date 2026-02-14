@@ -8,6 +8,7 @@ import { aiResponseToEditorHtml } from './utils/aiLayout';
 import { readDocxFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
+import { applyHeadingPageEndFix } from './utils/preflightAutoFix';
 import { AIActionType } from './types';
 import { DEFAULT_PAGED_LAYOUT_POLICY, type PagedLayoutPolicy } from './types/pagedPolicy';
 import { PROMPTS } from './constants';
@@ -209,6 +210,11 @@ Task: ${customPrompt || ''}`;
   const handleLayoutPresetChange = (preset: LayoutPreset) => {
     setLayoutPreset(preset);
     setPagedPolicy(PAGED_LAYOUT_PRESETS[preset].policy);
+  };
+
+  const handleApplyHeadingFix = (issue: PreflightIssue) => {
+    if (issue.type !== 'heading_at_page_end') return;
+    setContent((prev) => applyHeadingPageEndFix(prev, issue.excerpt));
   };
 
   return (
@@ -586,6 +592,14 @@ Task: ${customPrompt || ''}`;
                   <p className="text-xs text-amber-900/80 mt-1">
                     Fix suggestion: {suggestionForIssueType(issue.type)}
                   </p>
+                  {issue.type === 'heading_at_page_end' && (
+                    <button
+                      onClick={() => handleApplyHeadingFix(issue)}
+                      className="mt-2 text-xs px-2 py-1 rounded border border-amber-300 bg-white text-amber-800 hover:bg-amber-100"
+                    >
+                      Apply safe fix
+                    </button>
+                  )}
                   {issue.excerpt && (
                     <p className="text-xs text-amber-800/90 mt-1 italic">"{issue.excerpt}"</p>
                   )}

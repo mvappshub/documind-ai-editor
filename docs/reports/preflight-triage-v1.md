@@ -32,4 +32,4 @@
 
 1. Capture top 3 noisy cases from real user documents.
 2. Export reproducible issue snapshots for each noisy user document.
-3. Add optional one-click safe fixes for heading-at-page-end.
+3. Add optional one-click safe fixes for orphan/widow cases.

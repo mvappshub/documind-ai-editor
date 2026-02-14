@@ -36,7 +36,7 @@
 2. Track mitigations in M2 report updates.
 3. Keep parity CI + stability gate as release gates for layout changes.
 4. Add stronger PDF token matching for repeated short header values.
-5. Add optional one-click safe fixes for heading-at-page-end.
+5. Add optional one-click safe fixes for orphan/widow cases.
 
 Progress note:
 
@@ -54,6 +54,7 @@ Progress note:
 - Preflight UI now includes severity/confidence labels on issues.
 - Preflight UI now includes rule toggles and threshold controls.
 - Preflight UI now includes optional auto-fix suggestions per issue type.
+- One-click safe fix is implemented for `heading_at_page_end`.
 
 ## m2 done criteria
 
