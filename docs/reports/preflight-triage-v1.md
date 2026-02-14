@@ -31,5 +31,5 @@
 ## next mitigation focus
 
 1. Capture top 3 noisy cases from real user documents.
-2. Add rule-level toggles in preflight UI (orphan, widow, heading-at-page-end).
-3. Add per-type threshold controls (minimum lines / heading buffer).
+2. Export reproducible issue snapshots for each noisy user document.
+3. Add optional auto-fix suggestions per issue type.

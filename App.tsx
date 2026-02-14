@@ -6,7 +6,7 @@ import { generateAIContent } from './services/geminiService';
 import { markdownToHtml } from './utils/markdownToHtml';
 import { aiResponseToEditorHtml } from './utils/aiLayout';
 import { readDocxFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
-import { analyzePreflight, type PreflightIssue } from './utils/preflight';
+import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { AIActionType } from './types';
 import { DEFAULT_PAGED_LAYOUT_POLICY, type PagedLayoutPolicy } from './types/pagedPolicy';
 import { PROMPTS } from './constants';
@@ -67,6 +67,16 @@ const App: React.FC = () => {
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const [showPreflight, setShowPreflight] = useState<boolean>(true);
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
+  const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
+    PreflightOptions,
+    'enableWidow' | 'enableOrphan' | 'enableHeadingAtPageEnd' | 'minLinesPerFragment' | 'minLinesAfterHeading'
+  >>>({
+    enableWidow: true,
+    enableOrphan: true,
+    enableHeadingAtPageEnd: true,
+    minLinesPerFragment: 2,
+    minLinesAfterHeading: 2,
+  });
   const [layoutMode, setLayoutMode] = useState<'edit' | 'paged'>('edit');
   const [pagedPolicy, setPagedPolicy] = useState<PagedLayoutPolicy>(DEFAULT_PAGED_LAYOUT_POLICY);
   const [layoutPreset, setLayoutPreset] = useState<LayoutPreset>('article');
@@ -113,11 +123,11 @@ const App: React.FC = () => {
         setPreflightIssues([]);
         return;
       }
-      setPreflightIssues(analyzePreflight(editorEl));
+      setPreflightIssues(analyzePreflight(editorEl, preflightOptions));
     }, 180);
 
     return () => window.clearTimeout(timeout);
-  }, [content]);
+  }, [content, preflightOptions]);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -480,6 +490,67 @@ Task: ${customPrompt || ''}`;
               Sazební Preflight
             </div>
             <div className="text-xs text-gray-500">A4 / 25mm</div>
+          </div>
+
+          <div className="px-4 py-3 border-b border-gray-100 bg-white space-y-2">
+            <div className="flex flex-wrap gap-2 text-xs">
+              <label className="flex items-center gap-1 text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={preflightOptions.enableOrphan}
+                  onChange={(e) => setPreflightOptions((prev) => ({ ...prev, enableOrphan: e.target.checked }))}
+                />
+                orphan
+              </label>
+              <label className="flex items-center gap-1 text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={preflightOptions.enableWidow}
+                  onChange={(e) => setPreflightOptions((prev) => ({ ...prev, enableWidow: e.target.checked }))}
+                />
+                widow
+              </label>
+              <label className="flex items-center gap-1 text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={preflightOptions.enableHeadingAtPageEnd}
+                  onChange={(e) => setPreflightOptions((prev) => ({ ...prev, enableHeadingAtPageEnd: e.target.checked }))}
+                />
+                heading-end
+              </label>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-gray-700">
+              <label className="flex items-center gap-1">
+                min lines
+                <input
+                  type="number"
+                  min={1}
+                  max={4}
+                  value={preflightOptions.minLinesPerFragment}
+                  onChange={(e) => setPreflightOptions((prev) => ({
+                    ...prev,
+                    minLinesPerFragment: Math.max(1, Math.min(4, Number(e.target.value) || 1)),
+                  }))}
+                  className="w-12 px-1 py-0.5 border border-gray-300 rounded"
+                />
+              </label>
+
+              <label className="flex items-center gap-1">
+                heading buffer
+                <input
+                  type="number"
+                  min={1}
+                  max={4}
+                  value={preflightOptions.minLinesAfterHeading}
+                  onChange={(e) => setPreflightOptions((prev) => ({
+                    ...prev,
+                    minLinesAfterHeading: Math.max(1, Math.min(4, Number(e.target.value) || 1)),
+                  }))}
+                  className="w-12 px-1 py-0.5 border border-gray-300 rounded"
+                />
+              </label>
+            </div>
           </div>
 
           <div className="max-h-[40vh] overflow-y-auto p-3 space-y-2">

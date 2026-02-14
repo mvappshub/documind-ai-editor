@@ -12,7 +12,7 @@ export interface PreflightIssue {
   confidence: PreflightConfidence;
 }
 
-interface PreflightOptions {
+export interface PreflightOptions {
   pageHeightMm?: number;
   marginTopMm?: number;
   marginBottomMm?: number;
@@ -20,6 +20,9 @@ interface PreflightOptions {
   minLinesAfterHeading?: number;
   minBlockChars?: number;
   maxIssuesPerTypePerPage?: number;
+  enableWidow?: boolean;
+  enableOrphan?: boolean;
+  enableHeadingAtPageEnd?: boolean;
 }
 
 const MM_TO_PX = 96 / 25.4;
@@ -32,6 +35,9 @@ const defaultOptions: Required<PreflightOptions> = {
   minLinesAfterHeading: 2,
   minBlockChars: 60,
   maxIssuesPerTypePerPage: 2,
+  enableWidow: true,
+  enableOrphan: true,
+  enableHeadingAtPageEnd: true,
 };
 
 const uniqueLineRects = (rects: DOMRect[]): DOMRect[] => {
@@ -110,7 +116,7 @@ export const analyzePreflight = (
     const lastCount = pageLineCounts.get(lastPage) || 0;
     const excerpt = blockExcerpt;
 
-    if (firstCount < cfg.minLinesPerFragment && canPushIssue('orphan', firstPage)) {
+    if (cfg.enableOrphan && firstCount < cfg.minLinesPerFragment && canPushIssue('orphan', firstPage)) {
       issues.push({
         id: `orphan-${firstPage}-${excerpt}`,
         type: 'orphan',
@@ -122,7 +128,7 @@ export const analyzePreflight = (
       });
     }
 
-    if (lastCount < cfg.minLinesPerFragment && canPushIssue('widow', lastPage)) {
+    if (cfg.enableWidow && lastCount < cfg.minLinesPerFragment && canPushIssue('widow', lastPage)) {
       issues.push({
         id: `widow-${lastPage}-${excerpt}`,
         type: 'widow',
@@ -136,6 +142,8 @@ export const analyzePreflight = (
   }
 
   const headings = Array.from(editorEl.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+  if (!cfg.enableHeadingAtPageEnd) return issues.slice(0, 30);
+
   for (const heading of headings) {
     const rect = heading.getBoundingClientRect();
     if (!rect.height) continue;

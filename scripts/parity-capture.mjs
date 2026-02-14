@@ -44,6 +44,20 @@ const EXPECTED_PAGE_RANGES = {
 
 const outDir = path.resolve('.snapshots/parity');
 
+const normalizeText = (value) => (value || '').replace(/\s+/g, ' ').trim();
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const containsTokenStrict = (text, token) => {
+  const normalizedText = normalizeText(text);
+  const normalizedToken = normalizeText(token);
+  if (!normalizedToken) return true;
+
+  const hasOnlyWordChars = /^[\p{L}\p{N}\s.-]+$/u.test(normalizedToken);
+  const pattern = hasOnlyWordChars
+    ? new RegExp(`(^|\\b)${escapeRegExp(normalizedToken)}(\\b|$)`, 'iu')
+    : new RegExp(escapeRegExp(normalizedToken), 'iu');
+  return pattern.test(normalizedText);
+};
+
 const parsePageNumber = (value) => {
   const normalized = (value || '').trim();
   const direct = Number.parseInt(normalized, 10);
@@ -119,14 +133,14 @@ const collectPdfTokenChecks = (pdfText, pageMeta) => {
     )
   );
 
-  const matchedFooterTokens = footerTokens.filter((token) => pdfText.allText.includes(token));
+  const matchedFooterTokens = footerTokens.filter((token) => containsTokenStrict(pdfText.allText, token));
   const perPageFooterChecks = pageMeta.map((page, index) => {
     const expected = (page.footerRight || '').trim();
     const pageText = (pdfText.pageTexts[index] || '').trim();
     return {
       page: index + 1,
       expectedFooterToken: expected,
-      foundOnSamePage: expected ? pageText.includes(expected) : true,
+      foundOnSamePage: expected ? containsTokenStrict(pageText, expected) : true,
     };
   });
 
@@ -141,8 +155,8 @@ const collectPdfTokenChecks = (pdfText, pageMeta) => {
       page: index + 1,
       expectedHeaderLeft: expectedLeft,
       expectedHeaderRight: expectedRight,
-      leftFoundOnSamePage: shouldCheckLeft ? pageText.includes(expectedLeft) : true,
-      rightFoundOnSamePage: shouldCheckRight ? pageText.includes(expectedRight) : true,
+      leftFoundOnSamePage: shouldCheckLeft ? containsTokenStrict(pageText, expectedLeft) : true,
+      rightFoundOnSamePage: shouldCheckRight ? containsTokenStrict(pageText, expectedRight) : true,
     };
   });
 
@@ -153,7 +167,7 @@ const collectPdfTokenChecks = (pdfText, pageMeta) => {
   return {
     footerTokens,
     matchedFooterTokens,
-    allFooterTokensFound: footerTokens.every((token) => pdfText.allText.includes(token)),
+    allFooterTokensFound: footerTokens.every((token) => containsTokenStrict(pdfText.allText, token)),
     perPageFooterChecks,
     allPerPageFooterTokensFound,
     perPageHeaderChecks,
