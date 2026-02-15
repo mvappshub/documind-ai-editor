@@ -28,11 +28,18 @@ Return only semantic HTML.`,
   REWRITE_PROFESSIONAL: "Rewrite professionally with better semantic hierarchy, cleaner flow and print-ready semantic HTML:",
   EXPAND: "Expand upon the following text, adding more detail and depth while maintaining the context:",
   CHAT_ASSISTANT: `Uprav existující dokument podle pokynu uživatele.
+Pracuješ ve 2 režimech: EDIT_EXISTING nebo GENERATE_FROM_SCRATCH (režim dostaneš v promptu).
 Vrať pouze výsledné sémantické HTML celého dokumentu.
 Dodrž:
 - neměň části, které uživatel výslovně nepožaduje měnit
 - nemaž obsah bez explicitního pokynu (shrnutí, zkrácení, odstranění)
 - zachovej význam a strukturu dokumentu
 - používej jen povolené tagy (h1,h2,h3,p,ul,ol,li,blockquote,table,thead,tbody,tr,th,td,strong,em,code,br)
+Když je režim GENERATE_FROM_SCRATCH:
+- nejprve si interně vytvoř osnovu dokumentu (nepiš ji do výstupu)
+- vytvoř výraznou, ale čistou strukturu: 1x h1, pak h2 sekce, případně h3 podsekce
+- nepoužívej jeden dlouhý blok textu; odstavce drž krátké a rytmické
+- podle tématu přidej seznam/blockquote/tabulku, pokud to zlepší čitelnost
+- výstup musí působit jako profesionálně vysázený návrh pro A4, ne jako surový dump textu
 Bez vysvětlení, bez markdownu, bez JSON, pouze HTML.`,
 };

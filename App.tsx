@@ -64,6 +64,16 @@ const App: React.FC = () => {
     setAiRevisionCount(aiHistoryRef.current.length);
   };
 
+  const isDocumentEffectivelyEmpty = (html: string): boolean => {
+    const text = htmlToPlainText(html);
+    return text.length < 20;
+  };
+
+  const isGenerateIntent = (request?: string): boolean =>
+    /(napi[sš]|sepi[sš]|vytvo[rř]|napiš|napsat|write|create|generate|vymysli|pov[ií]dku|čl[aá]nek)/i.test(
+      request || ''
+    );
+
   const handleUndoAiRevision = () => {
     const previous = aiHistoryRef.current.pop();
     if (!previous) return;
@@ -182,6 +192,11 @@ Použij jen: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th,
         break;
       case AIActionType.CUSTOM:
         prompt = `${PROMPTS.CHAT_ASSISTANT}
+REŽIM: ${
+          isDocumentEffectivelyEmpty(content) || isGenerateIntent(customPrompt)
+            ? 'GENERATE_FROM_SCRATCH'
+            : 'EDIT_EXISTING'
+        }
 Pokyn uživatele:
 ${customPrompt || ''}`;
         break;
