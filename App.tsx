@@ -6,6 +6,7 @@ import { markdownToHtml } from './utils/markdownToHtml';
 import { aiResponseToEditorHtml } from './utils/aiLayout';
 import { applyScopedPatch, enforceTypesetRules } from './utils/typesetEngine';
 import { buildBlockDiff, mergeAcceptedBlocks, type BlockDiffItem } from './utils/proposalDiff';
+import { classifyIntentMode } from './utils/intentClassifier';
 import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
@@ -133,11 +134,6 @@ const App: React.FC = () => {
     const text = htmlToPlainText(html);
     return text.length < 20;
   };
-
-  const isGenerateIntent = (request?: string): boolean =>
-    /(napi[sš]|sepi[sš]|vytvo[rř]|napiš|napsat|write|create|generate|vymysli|pov[ií]dku|čl[aá]nek)/i.test(
-      request || ''
-    );
 
   const handleUndoAiRevision = () => {
     setUndoStack((prev) => {
@@ -330,11 +326,10 @@ Vrať pouze čisté sémantické HTML bez inline stylů.
 Použij jen: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th, td.`;
         break;
       case AIActionType.CUSTOM:
+        const intentMode = classifyIntentMode(customPrompt, { isDocumentEmpty: isDocumentEffectivelyEmpty(content) });
         prompt = `${PROMPTS.CHAT_ASSISTANT}
 REŽIM: ${
-          isDocumentEffectivelyEmpty(content) || isGenerateIntent(customPrompt)
-            ? 'GENERATE_FROM_SCRATCH'
-            : 'EDIT_EXISTING'
+          intentMode === 'generate' ? 'GENERATE_FROM_SCRATCH' : 'EDIT_EXISTING'
         }
 Pokyn uživatele:
 ${customPrompt || ''}`;
@@ -351,7 +346,7 @@ ${customPrompt || ''}`;
       const result = await generateAIContent(prompt, aiContext);
 
       const isGenerateMode = type === AIActionType.CUSTOM &&
-        (isDocumentEffectivelyEmpty(content) || isGenerateIntent(customPrompt));
+        classifyIntentMode(customPrompt, { isDocumentEmpty: isDocumentEffectivelyEmpty(content) }) === 'generate';
 
       if (type === AIActionType.CUSTOM) {
         const rawHtml = aiResponseToEditorHtml(

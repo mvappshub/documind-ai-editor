@@ -20,7 +20,7 @@
 - [x] víceúrovňové AI undo/redo s viditelnou historií revizí
 - [x] vizuální diff náhledu změn (co přesně se změní)
 - [x] per-block apply/reject (ne jen celý návrh)
-- [ ] automatická detekce intentu s vyšší přesností (klasifikátor místo regex)
+- [x] automatická detekce intentu s vyšší přesností (klasifikátor místo regex)
 
 ## 3) typografická kvalita (rule engine)
 - [x] základní heading hygiene (1x h1, omezení skoků v úrovních)
