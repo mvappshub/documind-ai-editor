@@ -74,7 +74,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
   };
 
   return (
-    <aside className="h-full w-[400px] bg-[#0f172a] text-slate-100 border-l border-slate-700/80 flex flex-col shadow-sm">
+    <aside className="h-full w-full bg-[#0f172a] text-slate-100 border-l border-slate-700/80 flex flex-col shadow-sm">
       <div className="p-4 border-b border-slate-700/80 flex items-center justify-between bg-[#111827]">
         <div className="flex items-center gap-2 text-emerald-400 font-semibold">
           <Sparkles className="w-5 h-5" />

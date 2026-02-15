@@ -350,10 +350,10 @@ ${customPrompt || ''}`;
       )}
 
       {/* Main Workspace */}
-      <main className="flex-1 relative flex overflow-hidden">
+      <main className="flex-1 relative flex overflow-hidden min-h-0">
         
         {/* Editor Area */}
-        <div className="print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0">
+        <div className={`print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0 ${isAIOpen ? 'mr-[420px]' : ''}`}>
           <PagedA4Preview
             html={content}
             title={fileName.replace(/\.(docx|doc|txt)$/i, '')}
@@ -364,7 +364,11 @@ ${customPrompt || ''}`;
         </div>
 
         {/* AI Command Panel */}
-        <div className={`no-print print:hidden h-full shrink-0 ${isCaptureMode ? 'hidden' : ''}`}>
+        <div
+          className={`no-print print:hidden fixed right-0 top-16 bottom-0 w-[420px] z-30 ${
+            isCaptureMode || !isAIOpen ? 'hidden' : ''
+          }`}
+        >
           <AIAssistant 
             isOpen={isAIOpen} 
             onClose={() => setIsAIOpen(false)} 
