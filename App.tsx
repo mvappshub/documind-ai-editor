@@ -15,7 +15,7 @@ import { applyHeadingPageEndFix, applyWidowOrphanFix } from './utils/preflightAu
 import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
-import { AlertTriangle, CheckCircle2, Sparkles, Download, FileText, ChevronDown, Ruler, Undo2, Redo2, Palette } from 'lucide-react';
+import { Sparkles, Download, FileText, ChevronDown, Undo2, Redo2, Palette } from 'lucide-react';
 
 interface AiRevision {
   id: string;
@@ -46,7 +46,7 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const [showThemeMenu, setShowThemeMenu] = useState<boolean>(false);
-  const [showPreflight, setShowPreflight] = useState<boolean>(false);
+  const [showPreflight] = useState<boolean>(false);
   const [appTheme, setAppTheme] = useState<AppTheme>(() => {
     const stored = localStorage.getItem('documind_theme');
     return stored === 'neo-brutalism' ? 'neo-brutalism' : 'default';
@@ -214,7 +214,7 @@ const App: React.FC = () => {
 
     if (captureMode) {
       setIsAIOpen(false);
-      setShowPreflight(false);
+      // preflight panel removed from UI in this mode
     }
 
     if (!fixture) return;
@@ -312,13 +312,6 @@ const App: React.FC = () => {
   const handlePrint = () => {
     window.print();
   };
-
-  const workflowStatusLabel =
-    workflowStatus === 'proposal'
-      ? 'Návrh připraven'
-      : workflowStatus === 'applied'
-        ? 'Aplikováno'
-        : 'Draft';
 
   const createProposalFromHtml = (nextHtml: string, scopeText: string, okMessage: string): string => {
     if (nextHtml.trim() === content.trim()) {
@@ -551,43 +544,18 @@ ${customPrompt || ''}`;
       {/* Top Header */}
       {!isCaptureMode && (
         <header className="no-print app-header flex items-center justify-between sticky top-0 z-20 print:hidden">
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center text-white">
-            <FileText className="w-6 h-6" />
-          </div>
-          <div>
-            <input 
-              type="text" 
-              value={fileName.replace(/\.(docx|doc|txt)$/i, '')}
-              onChange={(e) => setFileName(e.target.value)}
-              className="font-semibold text-gray-800 focus:outline-none focus:border-b-2 focus:border-emerald-500 bg-transparent"
-            />
-            <p className="text-xs text-gray-500">Auto-saved locally</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Hidden File Input */}
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleFileUpload} 
-            accept=".docx,.md,.markdown,.txt" 
-            className="hidden" 
-          />
-          
+        <div className="flex items-center gap-3">
           <div className="relative">
             <button
               onClick={() => setShowExportMenu(!showExportMenu)}
-              className="header-btn border border-gray-300"
+              className="w-8 h-8 bg-black rounded-md flex items-center justify-center text-white"
+              title="Soubor"
             >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Soubor</span>
-              <ChevronDown className="w-3 h-3" />
+              <FileText className="w-4 h-4" />
             </button>
-
             {showExportMenu && (
               <div className="absolute left-0 mt-2 w-52 bg-white rounded-xl border border-gray-200 py-1 z-30 shadow-[var(--shadow-lg)]">
+                <div className="px-4 py-2 text-[11px] uppercase tracking-wide text-gray-500">Soubor</div>
                 <button
                   onClick={() => { handlePrint(); setShowExportMenu(false); }}
                   className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -625,7 +593,27 @@ ${customPrompt || ''}`;
               </div>
             )}
           </div>
+          <div>
+            <input 
+              type="text" 
+              value={fileName.replace(/\.(docx|doc|txt)$/i, '')}
+              onChange={(e) => setFileName(e.target.value)}
+              className="font-semibold text-gray-800 focus:outline-none focus:border-b-2 focus:border-emerald-500 bg-transparent"
+            />
+            <p className="text-xs text-gray-500">Auto-saved locally</p>
+          </div>
+        </div>
 
+        <div className="flex items-center gap-2">
+          {/* Hidden File Input */}
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileUpload} 
+            accept=".docx,.md,.markdown,.txt" 
+            className="hidden" 
+          />
+          
           <button
             onClick={handleUndoAiRevision}
             disabled={undoStack.length === 0}
@@ -733,18 +721,6 @@ ${customPrompt || ''}`;
             </button>
           </div>
 
-          <div className="h-6 w-px bg-gray-300 mx-1 hidden sm:block"></div>
-
-          <span className={`hidden lg:inline-flex items-center rounded-full border px-2 py-1 text-[11px] font-medium ${
-            workflowStatus === 'applied'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              : workflowStatus === 'proposal'
-                ? 'border-amber-200 bg-amber-50 text-amber-700'
-                : 'border-gray-300 bg-white text-gray-600'
-          }`}>
-            {workflowStatusLabel}
-          </span>
-
           <button 
             onClick={() => setIsAIOpen(!isAIOpen)}
             className={`header-btn ${
@@ -788,24 +764,6 @@ ${customPrompt || ''}`;
               </div>
             )}
           </div>
-
-          <button
-            onClick={() => setShowPreflight((prev) => !prev)}
-            className={`no-print header-btn border ${
-              preflightIssues.length
-                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            }`}
-            title="Toggle preflight checks"
-          >
-            <Ruler className="w-4 h-4" />
-            <span className="hidden sm:inline">Preflight</span>
-            {preflightIssues.length > 0 && (
-              <span className="text-xs px-1.5 py-0.5 rounded bg-white/70 border border-current/20">
-                {preflightIssues.length}
-              </span>
-            )}
-          </button>
 
         </div>
         </header>
@@ -861,132 +819,7 @@ ${customPrompt || ''}`;
         </div>
       </main>
 
-      {showPreflight && preflightIssues.length > 0 && (
-        <aside className="no-print fixed left-4 bottom-4 z-40 w-[360px] max-h-[50vh] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
-            <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
-              <Ruler className="w-4 h-4 text-indigo-600" />
-              Sazební Preflight
-            </div>
-            <div className="text-xs text-gray-500">A4 / 25mm</div>
-          </div>
-
-          <div className="px-4 py-3 border-b border-gray-100 bg-white space-y-2">
-            <div className="flex flex-wrap gap-2 text-xs">
-              <label className="flex items-center gap-1 text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={preflightOptions.enableOrphan}
-                  onChange={(e) => setPreflightOptions((prev) => ({ ...prev, enableOrphan: e.target.checked }))}
-                />
-                orphan
-              </label>
-              <label className="flex items-center gap-1 text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={preflightOptions.enableWidow}
-                  onChange={(e) => setPreflightOptions((prev) => ({ ...prev, enableWidow: e.target.checked }))}
-                />
-                widow
-              </label>
-              <label className="flex items-center gap-1 text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={preflightOptions.enableHeadingAtPageEnd}
-                  onChange={(e) => setPreflightOptions((prev) => ({ ...prev, enableHeadingAtPageEnd: e.target.checked }))}
-                />
-                heading-end
-              </label>
-            </div>
-
-            <div className="flex items-center gap-3 text-xs text-gray-700">
-              <label className="flex items-center gap-1">
-                min lines
-                <input
-                  type="number"
-                  min={1}
-                  max={4}
-                  value={preflightOptions.minLinesPerFragment}
-                  onChange={(e) => setPreflightOptions((prev) => ({
-                    ...prev,
-                    minLinesPerFragment: Math.max(1, Math.min(4, Number(e.target.value) || 1)),
-                  }))}
-                  className="w-12 px-1 py-0.5 border border-gray-300 rounded"
-                />
-              </label>
-
-              <label className="flex items-center gap-1">
-                heading buffer
-                <input
-                  type="number"
-                  min={1}
-                  max={4}
-                  value={preflightOptions.minLinesAfterHeading}
-                  onChange={(e) => setPreflightOptions((prev) => ({
-                    ...prev,
-                    minLinesAfterHeading: Math.max(1, Math.min(4, Number(e.target.value) || 1)),
-                  }))}
-                  className="w-12 px-1 py-0.5 border border-gray-300 rounded"
-                />
-              </label>
-            </div>
-          </div>
-
-          <div className="max-h-[40vh] overflow-y-auto p-3 space-y-2">
-            {preflightIssues.length === 0 ? (
-              <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-                <span>Bez nalezených sazebních varování v aktuálním rozložení.</span>
-              </div>
-            ) : (
-              preflightIssues.map((issue) => (
-                <div key={issue.id} className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                  <div className="flex items-center gap-2 text-sm font-medium text-amber-900">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>Strana {issue.page}</span>
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-white/80 border border-amber-300">
-                      {issue.type.replaceAll('_', ' ')}
-                    </span>
-                    <span className={`text-xs px-1.5 py-0.5 rounded border ${
-                      issue.severity === 'high'
-                        ? 'bg-rose-100 text-rose-800 border-rose-300'
-                        : issue.severity === 'medium'
-                          ? 'bg-amber-100 text-amber-800 border-amber-300'
-                          : 'bg-slate-100 text-slate-700 border-slate-300'
-                    }`}>
-                      {issue.severity}
-                    </span>
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-white/80 border border-amber-300">
-                      conf: {issue.confidence}
-                    </span>
-                  </div>
-                  <p className="text-sm text-amber-900 mt-1">{issue.message}</p>
-                  <p className="text-xs text-amber-900/80 mt-1">
-                    Fix suggestion: {suggestionForIssueType(issue.type)}
-                  </p>
-                  {(issue.type === 'heading_at_page_end' || issue.type === 'widow' || issue.type === 'orphan') && (
-                    <button
-                      onClick={() => handleApplyHeadingFix(issue)}
-                      className="mt-2 text-xs px-2 py-1 rounded border border-amber-300 bg-white text-amber-800 hover:bg-amber-100"
-                    >
-                      Apply safe fix
-                    </button>
-                  )}
-                  <button
-                    onClick={() => jumpToIssueBlock(issue)}
-                    className="mt-2 ml-2 text-xs px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                  >
-                    Jump to block
-                  </button>
-                  {issue.excerpt && (
-                    <p className="text-xs text-amber-800/90 mt-1 italic">"{issue.excerpt}"</p>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </aside>
-      )}
+      {showPreflight && preflightIssues.length > 0 && null}
     </div>
   );
 };
