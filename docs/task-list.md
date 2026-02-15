@@ -29,8 +29,8 @@
 - [x] gate na zjevně nekvalitní výstup (strukturální/čitelnostní fail)
 - [ ] tvrdá pravidla widow/orphan na úrovni automatických oprav (ne jen detekce)
 - [ ] pravidla keep-with-next pro nadpis + první odstavec při AI úpravách
-- [ ] normalizace seznamů/tabulek deterministicky bez závislosti na AI
-- [ ] české typografické mikropravidla (mezery, pomlčky, uvozovky) jako auto-fix pass
+- [x] normalizace seznamů/tabulek deterministicky bez závislosti na AI
+- [x] české typografické mikropravidla (mezery, pomlčky, uvozovky) jako auto-fix pass
 - [ ] scoring kvality sazby (0-100) + důvody failu
 
 ## 4) preflight & print parity

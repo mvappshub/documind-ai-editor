@@ -119,6 +119,141 @@ const splitLongParagraph = (el: HTMLElement): HTMLElement[] => {
   });
 };
 
+const fixCzechMicroTypographyText = (value: string): string => {
+  return value
+    .replace(/\s+([,.;!?])/g, '$1')
+    .replace(/([(\[{])\s+/g, '$1')
+    .replace(/\s+([)\]}])/g, '$1')
+    .replace(/\s*-\s*/g, ' – ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/"\s*([^"]+)\s*"/g, (_, inner: string) => `„${inner.trim()}“`);
+};
+
+const applyCzechMicroTypography = (root: HTMLElement) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const textNode = node as Text;
+    textNode.textContent = fixCzechMicroTypographyText(textNode.textContent || '');
+    node = walker.nextNode();
+  }
+};
+
+const normalizeListParagraphs = (root: HTMLElement) => {
+  const children = Array.from(root.children);
+  let i = 0;
+
+  while (i < children.length) {
+    const el = children[i];
+    if (el.tagName.toLowerCase() !== 'p') {
+      i += 1;
+      continue;
+    }
+
+    const text = (el.textContent || '').trim();
+    const bulletMatch = text.match(/^[-*•]\s+(.+)$/);
+    const orderedMatch = text.match(/^\d+[.)]\s+(.+)$/);
+    if (!bulletMatch && !orderedMatch) {
+      i += 1;
+      continue;
+    }
+
+    const isOrdered = Boolean(orderedMatch);
+    const list = document.createElement(isOrdered ? 'ol' : 'ul');
+    let cursorIndex = i;
+
+    while (cursorIndex < children.length) {
+      const current = children[cursorIndex];
+      if (current.tagName.toLowerCase() !== 'p') break;
+      const currentText = (current.textContent || '').trim();
+      const currentBullet = currentText.match(/^[-*•]\s+(.+)$/);
+      const currentOrdered = currentText.match(/^\d+[.)]\s+(.+)$/);
+
+      if (isOrdered && !currentOrdered) break;
+      if (!isOrdered && !currentBullet) break;
+
+      const li = document.createElement('li');
+      li.textContent = isOrdered ? (currentOrdered?.[1] || '') : (currentBullet?.[1] || '');
+      list.appendChild(li);
+      cursorIndex += 1;
+    }
+
+    el.replaceWith(list);
+    for (let removeIndex = i + 1; removeIndex < cursorIndex; removeIndex += 1) {
+      children[removeIndex].remove();
+    }
+    i += 1;
+  }
+};
+
+const normalizePipeTableParagraphs = (root: HTMLElement) => {
+  const paragraphs = Array.from(root.querySelectorAll('p'));
+  let i = 0;
+  while (i < paragraphs.length) {
+    const p = paragraphs[i];
+    const line = (p.textContent || '').trim();
+    if (!line.includes('|')) {
+      i += 1;
+      continue;
+    }
+
+    const rows: string[][] = [];
+    let j = i;
+    while (j < paragraphs.length) {
+      const rowLine = (paragraphs[j].textContent || '').trim();
+      if (!rowLine.includes('|')) break;
+      const cells = rowLine
+        .split('|')
+        .map((cell) => cell.trim())
+        .filter(Boolean);
+      if (cells.length < 2) break;
+      rows.push(cells);
+      j += 1;
+    }
+
+    if (rows.length < 2) {
+      i += 1;
+      continue;
+    }
+
+    const columnCount = rows[0].length;
+    if (!rows.every((row) => row.length === columnCount)) {
+      i = j;
+      continue;
+    }
+
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const tbody = document.createElement('tbody');
+
+    const headerRow = document.createElement('tr');
+    rows[0].forEach((cell) => {
+      const th = document.createElement('th');
+      th.textContent = cell;
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+
+    rows.slice(1).forEach((row) => {
+      const tr = document.createElement('tr');
+      row.forEach((cell) => {
+        const td = document.createElement('td');
+        td.textContent = cell;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(thead);
+    table.appendChild(tbody);
+    paragraphs[i].replaceWith(table);
+    for (let removeIndex = i + 1; removeIndex < j; removeIndex += 1) {
+      paragraphs[removeIndex].remove();
+    }
+    i = j;
+  }
+};
+
 const enforceHeadingRules = (root: HTMLElement, fallbackTitle: string) => {
   const h1Nodes = Array.from(root.querySelectorAll('h1'));
   if (h1Nodes.length === 0) {
@@ -154,7 +289,10 @@ const fixGluedWords = (root: HTMLElement) => {
   let node = walker.nextNode();
   while (node) {
     const textNode = node as Text;
-    textNode.textContent = (textNode.textContent || '').replace(/([a-zá-ž])([A-ZÁ-Ž])/g, '$1 $2');
+    textNode.textContent = (textNode.textContent || '').replace(
+      /([a-zá-ž])([A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])/g,
+      '$1 $2'
+    );
     node = walker.nextNode();
   }
 };
@@ -165,6 +303,9 @@ export const enforceTypesetRules = (html: string, fallbackTitle: string, mode: T
 
   enforceHeadingRules(root, fallbackTitle);
   fixGluedWords(root);
+  normalizeListParagraphs(root);
+  normalizePipeTableParagraphs(root);
+  applyCzechMicroTypography(root);
 
   const paragraphs = Array.from(root.querySelectorAll('p'));
   paragraphs.forEach((p) => {

@@ -61,3 +61,31 @@ test('enforceTypesetRules fixes glued words', () => {
   const refined = enforceTypesetRules(raw, 'Nadpis', 'edit');
   assert.match(refined, /Kategorie Povolene/);
 });
+
+test('enforceTypesetRules normalizes list paragraphs and pipe tables', () => {
+  setupDom();
+  const raw = [
+    '<h1>Test</h1>',
+    '<p>- první bod</p>',
+    '<p>- druhý bod</p>',
+    '<p>Sloupec A | Sloupec B</p>',
+    '<p>1 | 2</p>',
+    '<p>3 | 4</p>',
+  ].join('');
+  const refined = enforceTypesetRules(raw, 'Test', 'edit');
+
+  assert.match(refined, /<ul>/);
+  assert.match(refined, /<li>první bod<\/li>/);
+  assert.match(refined, /<table>/);
+  assert.match(refined, /<th>Sloupec A<\/th>/);
+  assert.match(refined, /<td>4<\/td>/);
+});
+
+test('enforceTypesetRules applies basic czech micro-typography', () => {
+  setupDom();
+  const raw = '<h1>Test</h1><p>Rika " ahoj " - test , prosim .</p>';
+  const refined = enforceTypesetRules(raw, 'Test', 'edit');
+  assert.match(refined, /„ahoj“/);
+  assert.match(refined, /test, prosim\./);
+  assert.match(refined, / – /);
+});
