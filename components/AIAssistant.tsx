@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { X, ArrowRight, Loader2 } from 'lucide-react';
 import { AIActionType } from '../types';
 import type { BlockDiffItem } from '../utils/proposalDiff';
+interface RevisionItem {
+  id: string;
+  label: string;
+  createdAt: number;
+}
 
 interface AIAssistantProps {
   isOpen: boolean;
@@ -15,6 +20,7 @@ interface AIAssistantProps {
   acceptedBlockIds?: Set<string>;
   onTogglePendingBlock?: (id: string) => void;
   scopeIndicator?: string | null;
+  revisionHistory?: RevisionItem[];
 }
 
 interface ChatMessage {
@@ -35,6 +41,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   acceptedBlockIds = new Set(),
   onTogglePendingBlock,
   scopeIndicator = null,
+  revisionHistory = [],
 }) => {
   const [customPrompt, setCustomPrompt] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -72,6 +79,18 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-[#0f172a]">
+        {revisionHistory.length > 0 && (
+          <div className="rounded-md border border-slate-700 bg-slate-900/40 p-2">
+            <div className="text-[11px] uppercase tracking-wide text-slate-400 mb-1">AI historie</div>
+            <div className="space-y-1">
+              {revisionHistory.map((item) => (
+                <div key={item.id} className="text-xs text-slate-300">
+                  {new Date(item.createdAt).toLocaleTimeString()} - {item.label}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {messages.map((message) => (
           <div
             key={message.id}

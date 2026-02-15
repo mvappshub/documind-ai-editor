@@ -13,7 +13,14 @@ import { applyHeadingPageEndFix } from './utils/preflightAutoFix';
 import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
-import { AlertTriangle, CheckCircle2, FileUp, Sparkles, Download, FileText, ChevronDown, Printer, Ruler, Undo2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileUp, Sparkles, Download, FileText, ChevronDown, Printer, Ruler, Undo2, Redo2 } from 'lucide-react';
+
+interface AiRevision {
+  id: string;
+  html: string;
+  label: string;
+  createdAt: number;
+}
 
 const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
@@ -44,8 +51,8 @@ const App: React.FC = () => {
   });
   
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const aiHistoryRef = useRef<string[]>([]);
-  const [aiRevisionCount, setAiRevisionCount] = useState<number>(0);
+  const [undoStack, setUndoStack] = useState<AiRevision[]>([]);
+  const [redoStack, setRedoStack] = useState<AiRevision[]>([]);
 
   const htmlToPlainText = (html: string): string => {
     const tmp = document.createElement('div');
@@ -113,10 +120,13 @@ const App: React.FC = () => {
     return null;
   };
 
-  const pushAiRevision = (snapshot: string) => {
-    aiHistoryRef.current.push(snapshot);
-    if (aiHistoryRef.current.length > 30) aiHistoryRef.current.shift();
-    setAiRevisionCount(aiHistoryRef.current.length);
+  const pushAiRevision = (snapshot: string, label = 'AI edit') => {
+    setUndoStack((prev) => {
+      const next = [...prev, { id: `${Date.now()}-${prev.length}`, html: snapshot, label, createdAt: Date.now() }];
+      if (next.length > 30) return next.slice(next.length - 30);
+      return next;
+    });
+    setRedoStack([]);
   };
 
   const isDocumentEffectivelyEmpty = (html: string): boolean => {
@@ -130,11 +140,27 @@ const App: React.FC = () => {
     );
 
   const handleUndoAiRevision = () => {
-    const previous = aiHistoryRef.current.pop();
-    if (!previous) return;
-    setContent(previous);
-    setAiRevisionCount(aiHistoryRef.current.length);
-    setWorkflowStatus('draft');
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const next = [...prev];
+      const previous = next.pop() as AiRevision;
+      setRedoStack((redoPrev) => [...redoPrev, { id: `${Date.now()}-redo`, html: content, label: 'redo source', createdAt: Date.now() }]);
+      setContent(previous.html);
+      setWorkflowStatus('draft');
+      return next;
+    });
+  };
+
+  const handleRedoAiRevision = () => {
+    setRedoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const next = [...prev];
+      const redo = next.pop() as AiRevision;
+      setUndoStack((undoPrev) => [...undoPrev, { id: `${Date.now()}-undo`, html: content, label: 'undo source', createdAt: Date.now() }]);
+      setContent(redo.html);
+      setWorkflowStatus('draft');
+      return next;
+    });
   };
 
   const handleEditorContentChange = (nextHtml: string) => {
@@ -145,7 +171,7 @@ const App: React.FC = () => {
   const applyPendingAiChange = () => {
     if (!pendingAiHtml || !pendingBaseHtml) return;
     const nextHtml = mergeAcceptedBlocks(pendingBaseHtml, pendingAiHtml, acceptedBlockIds);
-    pushAiRevision(content);
+    pushAiRevision(content, 'apply proposal');
     setContent(nextHtml);
     setPendingAiHtml(null);
     setPendingBaseHtml(null);
@@ -439,12 +465,22 @@ ${customPrompt || ''}`;
 
           <button
             onClick={handleUndoAiRevision}
-            disabled={aiRevisionCount === 0}
+            disabled={undoStack.length === 0}
             className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Vrátit poslední AI úpravu"
           >
             <Undo2 className="w-4 h-4" />
             <span className="hidden sm:inline">Zpět</span>
+          </button>
+
+          <button
+            onClick={handleRedoAiRevision}
+            disabled={redoStack.length === 0}
+            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Vrátit zpět undo AI úpravu"
+          >
+            <Redo2 className="w-4 h-4" />
+            <span className="hidden sm:inline">Redo</span>
           </button>
 
           <div className="relative">
@@ -544,6 +580,7 @@ ${customPrompt || ''}`;
             acceptedBlockIds={acceptedBlockIds}
             onTogglePendingBlock={togglePendingBlock}
             scopeIndicator={proposalScopeIndicator}
+            revisionHistory={undoStack.slice(-8).reverse()}
           />
         </div>
       </main>
