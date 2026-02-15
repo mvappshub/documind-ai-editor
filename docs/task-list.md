@@ -56,7 +56,7 @@
 - [ ] regresní e2e test: chat prompt -> návrh -> apply -> print parity
 
 ## 7) release criteria (must-have)
-- [ ] AI nesmí bez explicitního pokynu mazat významnou část dokumentu (prokazatelně testem)
+- [x] AI nesmí bez explicitního pokynu mazat významnou část dokumentu (prokazatelně testem)
 - [ ] výstup při generování od nuly musí projít typografickým gate bez ručních oprav
 - [ ] preview a print/PDF musí být prakticky shodné pro golden docs
 - [ ] workflow “import -> AI úprava -> apply -> print” musí být stabilní bez blockerů
