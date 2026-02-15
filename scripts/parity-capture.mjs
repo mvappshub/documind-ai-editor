@@ -24,6 +24,8 @@ const ALL_FIXTURES = [
   'doc-08-academic-tone',
   'doc-09-table-report',
   'doc-10-long-flow',
+  'doc-11-czech-typography-edge',
+  'doc-12-mixed-chaos',
 ];
 const FIXTURES = FIXTURE_FILTER.length
   ? ALL_FIXTURES.filter((fixture) => FIXTURE_FILTER.includes(fixture))
@@ -40,6 +42,8 @@ const EXPECTED_PAGE_RANGES = {
   'doc-08-academic-tone': { min: 1, max: 3 },
   'doc-09-table-report': { min: 1, max: 3 },
   'doc-10-long-flow': { min: 2, max: 5 },
+  'doc-11-czech-typography-edge': { min: 1, max: 3 },
+  'doc-12-mixed-chaos': { min: 1, max: 3 },
 };
 
 const outDir = path.resolve('.snapshots/parity');

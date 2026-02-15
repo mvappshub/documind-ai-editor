@@ -8,10 +8,10 @@ import { applyScopedPatch, enforceTypesetRules } from './utils/typesetEngine';
 import { buildBlockDiff, mergeAcceptedBlocks, type BlockDiffItem } from './utils/proposalDiff';
 import { classifyIntentMode } from './utils/intentClassifier';
 import { assessTypesetQuality, validateAiOutput } from './utils/qualityGate';
-import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
+import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt, saveLayoutChecksum } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
-import { applyHeadingPageEndFix } from './utils/preflightAutoFix';
+import { applyHeadingPageEndFix, applyWidowOrphanFix } from './utils/preflightAutoFix';
 import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
@@ -27,6 +27,9 @@ interface AiRevision {
 const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('capture') === '1'
+  );
+  const [isMockAiMode] = useState<boolean>(
+    () => new URLSearchParams(window.location.search).get('mock_ai') === '1'
   );
   const [content, setContent] = useState<string>('<p></p>');
   const [fileName, setFileName] = useState<string>('Untitled Document');
@@ -325,7 +328,24 @@ ${customPrompt || ''}`;
     const aiContext = `SOURCE_HTML:\n${content}\n\nSOURCE_TEXT_EXCERPT:\n${plainTextContext.slice(0, 8000)}`;
 
     try {
-      const result = await generateAIContent(prompt, aiContext);
+      const result = isMockAiMode
+        ? (() => {
+            if (type === AIActionType.CUSTOM) {
+              const root = document.createElement('div');
+              root.innerHTML = content || '<p></p>';
+              const firstParagraph = root.querySelector('p');
+              if (firstParagraph) {
+                firstParagraph.textContent = `${(firstParagraph.textContent || '').trim()} ${customPrompt || ''}`.trim();
+              } else {
+                const p = document.createElement('p');
+                p.textContent = customPrompt || 'Mock AI update';
+                root.appendChild(p);
+              }
+              return root.innerHTML;
+            }
+            return content;
+          })()
+        : await generateAIContent(prompt, aiContext);
 
       const isGenerateMode = type === AIActionType.CUSTOM &&
         classifyIntentMode(customPrompt, { isDocumentEmpty: isDocumentEffectivelyEmpty(content) }) === 'generate';
@@ -400,8 +420,29 @@ ${customPrompt || ''}`;
   };
 
   const handleApplyHeadingFix = (issue: PreflightIssue) => {
-    if (issue.type !== 'heading_at_page_end') return;
-    setContent((prev) => applyHeadingPageEndFix(prev, issue.excerpt));
+    if (issue.type === 'heading_at_page_end') {
+      setContent((prev) => applyHeadingPageEndFix(prev, issue.excerpt));
+      return;
+    }
+    if (issue.type === 'widow' || issue.type === 'orphan') {
+      setContent((prev) => applyWidowOrphanFix(prev, issue.excerpt));
+    }
+  };
+
+  const normalizeExcerpt = (value: string): string =>
+    (value || '').replace(/\s+/g, ' ').trim().slice(0, 48).toLowerCase();
+
+  const jumpToIssueBlock = (issue: PreflightIssue) => {
+    const needle = normalizeExcerpt(issue.excerpt);
+    if (!needle) return;
+    const blocks = Array.from(document.querySelectorAll('.layout-block')) as HTMLElement[];
+    const target = blocks.find((block) => normalizeExcerpt(block.innerText || block.textContent || '').includes(needle));
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.classList.add('ring-2', 'ring-emerald-400');
+    window.setTimeout(() => {
+      target.classList.remove('ring-2', 'ring-emerald-400');
+    }, 1200);
   };
 
   return (
@@ -494,6 +535,15 @@ ${customPrompt || ''}`;
                   className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                 >
                   Plain Text (.txt)
+                </button>
+                <button
+                  onClick={async () => {
+                    await saveLayoutChecksum(content, fileName);
+                    setShowExportMenu(false);
+                  }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  PDF Checksum (.sha256.txt)
                 </button>
               </div>
             )}
@@ -688,7 +738,7 @@ ${customPrompt || ''}`;
                   <p className="text-xs text-amber-900/80 mt-1">
                     Fix suggestion: {suggestionForIssueType(issue.type)}
                   </p>
-                  {issue.type === 'heading_at_page_end' && (
+                  {(issue.type === 'heading_at_page_end' || issue.type === 'widow' || issue.type === 'orphan') && (
                     <button
                       onClick={() => handleApplyHeadingFix(issue)}
                       className="mt-2 text-xs px-2 py-1 rounded border border-amber-300 bg-white text-amber-800 hover:bg-amber-100"
@@ -696,6 +746,12 @@ ${customPrompt || ''}`;
                       Apply safe fix
                     </button>
                   )}
+                  <button
+                    onClick={() => jumpToIssueBlock(issue)}
+                    className="mt-2 ml-2 text-xs px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  >
+                    Jump to block
+                  </button>
                   {issue.excerpt && (
                     <p className="text-xs text-amber-800/90 mt-1 italic">"{issue.excerpt}"</p>
                   )}

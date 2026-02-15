@@ -52,3 +52,30 @@ export const saveAsTxt = (content: string, fileName: string) => {
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
   FileSaver.saveAs(blob, `${fileName}.txt`);
 };
+
+const normalizeForChecksum = (content: string): string =>
+  content
+    .replace(/\r\n/g, '\n')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const toHex = (buffer: ArrayBuffer): string =>
+  Array.from(new Uint8Array(buffer))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+
+export const saveLayoutChecksum = async (content: string, fileName: string) => {
+  const normalized = normalizeForChecksum(content);
+  const encoder = new TextEncoder();
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(normalized));
+  const hash = toHex(digest);
+  const payload = [
+    `file=${fileName}`,
+    `algo=sha256`,
+    `chars=${normalized.length}`,
+    `hash=${hash}`,
+  ].join('\n');
+
+  const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
+  FileSaver.saveAs(blob, `${fileName}.sha256.txt`);
+};

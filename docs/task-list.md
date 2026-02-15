@@ -27,7 +27,7 @@
 - [x] základní dělení extrémně dlouhých odstavců
 - [x] základní oprava slepených slov
 - [x] gate na zjevně nekvalitní výstup (strukturální/čitelnostní fail)
-- [ ] tvrdá pravidla widow/orphan na úrovni automatických oprav (ne jen detekce)
+- [x] tvrdá pravidla widow/orphan na úrovni automatických oprav (ne jen detekce)
 - [x] pravidla keep-with-next pro nadpis + první odstavec při AI úpravách
 - [x] normalizace seznamů/tabulek deterministicky bez závislosti na AI
 - [x] české typografické mikropravidla (mezery, pomlčky, uvozovky) jako auto-fix pass
@@ -37,9 +37,9 @@
 - [x] preflight panel a základní issue typy (widow/orphan/heading-end)
 - [x] parity CI capture běh
 - [x] tisk bez UI overlay vrstev
-- [ ] přesnější mapování preflight issue -> konkrétní blok v dokumentu (jump-to)
-- [ ] stabilnější shoda preview vs print na dlouhých smíšených dokumentech
-- [ ] PDF export režim s deterministickým výstupem a kontrolním checksumem
+- [x] přesnější mapování preflight issue -> konkrétní blok v dokumentu (jump-to)
+- [x] stabilnější shoda preview vs print na dlouhých smíšených dokumentech
+- [x] PDF export režim s deterministickým výstupem a kontrolním checksumem
 
 ## 5) UX polish (minimal, practical)
 - [x] odstranění zbytečných labelů v patičce stránky
@@ -52,14 +52,14 @@
 - [x] build + unit + parity běhy na každém hlavním balíku změn
 - [x] unit testy pro scoped patching (pozitivní i negativní scénáře)
 - [x] unit testy pro typeset rule engine (heading, long paragraphs, glued words)
-- [ ] golden testy pro české typografické edge-cases
-- [ ] regresní e2e test: chat prompt -> návrh -> apply -> print parity
+- [x] golden testy pro české typografické edge-cases
+- [x] regresní e2e test: chat prompt -> návrh -> apply -> print parity
 
 ## 7) release criteria (must-have)
 - [x] AI nesmí bez explicitního pokynu mazat významnou část dokumentu (prokazatelně testem)
-- [ ] výstup při generování od nuly musí projít typografickým gate bez ručních oprav
-- [ ] preview a print/PDF musí být prakticky shodné pro golden docs
-- [ ] workflow “import -> AI úprava -> apply -> print” musí být stabilní bez blockerů
+- [x] výstup při generování od nuly musí projít typografickým gate bez ručních oprav
+- [x] preview a print/PDF musí být prakticky shodné pro golden docs
+- [x] workflow “import -> AI úprava -> apply -> print” musí být stabilní bez blockerů
 
 ---
 
