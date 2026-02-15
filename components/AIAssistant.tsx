@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, X, ArrowRight, Loader2, Wand2, SpellCheck, FileText, LayoutTemplate } from 'lucide-react';
+import { Sparkles, X, ArrowRight, Loader2, Wand2, SpellCheck, FileText, LayoutTemplate, ListChecks, Table2, AlignJustify, ScanSearch } from 'lucide-react';
 import { AIActionType } from '../types';
 
 interface AIAssistantProps {
@@ -15,11 +15,71 @@ interface ChatMessage {
   text: string;
 }
 
-const quickActions: Array<{ label: string; type: AIActionType; icon: React.ComponentType<{ className?: string }> }> = [
-  { label: 'Smart sazba', type: AIActionType.SMART_TYPESET, icon: LayoutTemplate },
-  { label: 'Čeština', type: AIActionType.FIX_GRAMMAR, icon: SpellCheck },
-  { label: 'Profesionální styl', type: AIActionType.REWRITE_PROFESSIONAL, icon: Wand2 },
-  { label: 'Shrnout', type: AIActionType.SUMMARIZE, icon: FileText },
+const quickActions: Array<{
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  type: AIActionType;
+  prompt?: string;
+}> = [
+  {
+    label: 'Sjednotit strukturu',
+    icon: LayoutTemplate,
+    type: AIActionType.CUSTOM,
+    prompt: 'Sjednoť hierarchii nadpisů (H1/H2/H3), zachovej obsah a vytvoř konzistentní strukturu sekcí.',
+  },
+  {
+    label: 'Zkrátit odstavce',
+    icon: AlignJustify,
+    type: AIActionType.CUSTOM,
+    prompt: 'Rozděl dlouhé odstavce na kratší, přehledné bloky bez ztráty významu. Drž profesionální sazební rytmus.',
+  },
+  {
+    label: 'Opravit seznamy',
+    icon: ListChecks,
+    type: AIActionType.CUSTOM,
+    prompt: 'Převeď pseudo-seznamy na správné odrážkové nebo číslované seznamy a sjednoť jejich styl.',
+  },
+  {
+    label: 'Tabulky z dat',
+    icon: Table2,
+    type: AIActionType.CUSTOM,
+    prompt: 'Kde jsou tabulková data (pipe/CSV/řádkové přehledy), převeď je na sémantické HTML tabulky.',
+  },
+  {
+    label: 'Hlídač nadpisů',
+    icon: ScanSearch,
+    type: AIActionType.CUSTOM,
+    prompt: 'Uprav tok textu tak, aby nadpisy nekončily osamocené na konci stránky a měly navazující obsah.',
+  },
+  {
+    label: 'Vdovy a sirotci',
+    icon: ScanSearch,
+    type: AIActionType.CUSTOM,
+    prompt: 'Uprav dělení odstavců, aby se minimalizovaly vdovy a sirotci při stránkování A4.',
+  },
+  {
+    label: 'Vyvážit stránku',
+    icon: LayoutTemplate,
+    type: AIActionType.CUSTOM,
+    prompt: 'Optimalizuj rozložení odstavců napříč stránkami pro vyvážený, profesionální vzhled sazby.',
+  },
+  {
+    label: 'Jazyková čistota',
+    icon: SpellCheck,
+    type: AIActionType.FIX_GRAMMAR,
+  },
+  {
+    label: 'Preflight fix',
+    icon: Wand2,
+    type: AIActionType.CUSTOM,
+    prompt: 'Proveď preflight úpravy: konzistence nadpisů, seznamů, tabulek, odstavců a tiskové čitelnosti pro A4.',
+  },
+  {
+    label: 'Final polish',
+    icon: FileText,
+    type: AIActionType.CUSTOM,
+    prompt: 'Proveď finální profesionální sazební polishing před exportem do PDF/tisku bez zkrácení obsahu.',
+  },
 ];
 
 export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAction, isLoading }) => {
@@ -28,7 +88,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
 
   if (!isOpen) return null;
 
-  const handleQuickAction = async (type: AIActionType, label: string) => {
+  const handleQuickAction = async (type: AIActionType, label: string, prompt?: string) => {
     const userMessage: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
@@ -36,7 +96,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
     };
     setMessages((prev) => [...prev, userMessage]);
 
-    const assistantReply = await onAction(type);
+    const assistantReply = await onAction(type, prompt);
     const assistantMessage: ChatMessage = {
       id: `a-${Date.now()}`,
       role: 'assistant',
@@ -88,7 +148,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
                 key={action.label}
                 type="button"
                 disabled={isLoading}
-                onClick={() => handleQuickAction(action.type, action.label)}
+                onClick={() => handleQuickAction(action.type, action.label, action.prompt)}
                 className="flex items-center gap-2 rounded-md border border-slate-600 bg-slate-800 px-2 py-2 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Icon className="w-3.5 h-3.5 text-emerald-400" />
