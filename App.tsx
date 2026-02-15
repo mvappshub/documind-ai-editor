@@ -58,6 +58,53 @@ const App: React.FC = () => {
     return afterLen / Math.max(beforeLen, 1) < 0.72;
   };
 
+  const countGluedWordArtifacts = (text: string): number => {
+    const matches = text.match(/[a-zá-ž][A-ZÁ-Ž]/g);
+    return matches ? matches.length : 0;
+  };
+
+  const tooManyVeryLongParagraphs = (html: string): boolean => {
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    const paragraphs = Array.from(root.querySelectorAll('p'));
+    const long = paragraphs.filter((p) => ((p.textContent || '').replace(/\s+/g, ' ').trim().length >= 520)).length;
+    return long >= 2;
+  };
+
+  const hasHeadingHierarchyIssue = (html: string): boolean => {
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    const h1 = root.querySelectorAll('h1').length;
+    const hasBody = root.querySelectorAll('p,ul,ol,table,blockquote').length > 0;
+    return h1 !== 1 || !hasBody;
+  };
+
+  const validateAiOutput = (
+    beforeHtml: string,
+    afterHtml: string,
+    request?: string,
+    mode: 'edit' | 'generate' = 'edit'
+  ): string | null => {
+    if (hasRiskyShrink(beforeHtml, afterHtml, request)) {
+      return 'Změnu jsem neaplikoval, protože by nečekaně zkrátila dokument.';
+    }
+
+    const text = htmlToPlainText(afterHtml);
+    if (countGluedWordArtifacts(text) >= 3) {
+      return 'Změnu jsem neaplikoval, protože výstup obsahuje slepená slova a porušuje čitelnost.';
+    }
+
+    if (mode === 'generate' && hasHeadingHierarchyIssue(afterHtml)) {
+      return 'Změnu jsem neaplikoval, protože výstup nesplnil minimální strukturální pravidla (H1 + tělo dokumentu).';
+    }
+
+    if (tooManyVeryLongParagraphs(afterHtml)) {
+      return 'Změnu jsem neaplikoval, protože výstup má příliš dlouhé odstavce a nesplňuje sazební rytmus.';
+    }
+
+    return null;
+  };
+
   const pushAiRevision = (snapshot: string) => {
     aiHistoryRef.current.push(snapshot);
     if (aiHistoryRef.current.length > 30) aiHistoryRef.current.shift();
@@ -211,13 +258,22 @@ ${customPrompt || ''}`;
     try {
       const result = await generateAIContent(prompt, aiContext);
 
+      const isGenerateMode = type === AIActionType.CUSTOM &&
+        (isDocumentEffectivelyEmpty(content) || isGenerateIntent(customPrompt));
+
       if (type === AIActionType.CUSTOM) {
         const nextHtml = aiResponseToEditorHtml(
           result,
           fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
         );
-        if (hasRiskyShrink(content, nextHtml, customPrompt)) {
-          return 'Změnu jsem neaplikoval, protože by nečekaně zkrátila dokument. Napiš přesněji rozsah úpravy, nebo výslovně požádej o zkrácení.';
+        const validationError = validateAiOutput(
+          content,
+          nextHtml,
+          customPrompt,
+          isGenerateMode ? 'generate' : 'edit'
+        );
+        if (validationError) {
+          return `${validationError} Upřesni prosím zadání.`;
         }
         pushAiRevision(content);
         setContent(nextHtml);
@@ -225,8 +281,9 @@ ${customPrompt || ''}`;
       }
 
       const nextHtml = aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument');
-      if (hasRiskyShrink(content, nextHtml)) {
-        return 'Změnu jsem neaplikoval, protože by nečekaně zkrátila dokument.';
+      const validationError = validateAiOutput(content, nextHtml, undefined, 'edit');
+      if (validationError) {
+        return validationError;
       }
       pushAiRevision(content);
       setContent(nextHtml);
@@ -249,7 +306,7 @@ ${customPrompt || ''}`;
     <div className="min-h-screen flex flex-col bg-gray-100">
       {/* Top Header */}
       {!isCaptureMode && (
-        <header className="no-print bg-white border-b border-gray-200 h-16 px-4 flex items-center justify-between sticky top-0 z-20 shadow-sm print:hidden">
+        <header className="no-print bg-white border-b border-gray-200 h-14 px-3 flex items-center justify-between sticky top-0 z-20 shadow-sm print:hidden">
         <div className="flex items-center gap-4">
           <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center text-white">
             <FileText className="w-6 h-6" />
@@ -380,7 +437,7 @@ ${customPrompt || ''}`;
 
         {/* AI Command Panel */}
         <div
-          className={`no-print print:hidden fixed right-0 top-16 bottom-0 w-[420px] z-30 ${
+          className={`no-print print:hidden fixed right-0 top-14 bottom-0 w-[420px] z-30 ${
             isCaptureMode || !isAIOpen ? 'hidden' : ''
           }`}
         >

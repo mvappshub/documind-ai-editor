@@ -14,15 +14,14 @@ export interface PagedLayoutPolicy {
 }
 
 export const DEFAULT_PAGED_LAYOUT_POLICY: PagedLayoutPolicy = {
-  showHeader: true,
-  showFooter: true,
+  showHeader: false,
+  showFooter: false,
   showHeaderOnFirstPage: false,
-  showFooterOnFirstPage: true,
+  showFooterOnFirstPage: false,
   startPageNumber: 1,
   pageNumberFormat: 'arabic',
   leftHeaderTemplate: '{title}',
   rightHeaderTemplate: 'A4',
-  leftFooterTemplate: 'DocuMind Layout Preview',
+  leftFooterTemplate: '',
   rightFooterTemplate: '{page}',
 };
-

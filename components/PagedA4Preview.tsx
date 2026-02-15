@@ -336,7 +336,7 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
 
               {showFooter ? (
                 <footer className="a4-sheet-footer">
-                  <span>{renderTemplate(policy.leftFooterTemplate || 'DocuMind Layout Preview', pageNumber)}</span>
+                  <span>{renderTemplate(policy.leftFooterTemplate || '', pageNumber)}</span>
                   <span>{renderTemplate(policy.rightFooterTemplate || '{page}', pageNumber)}</span>
                 </footer>
               ) : (
