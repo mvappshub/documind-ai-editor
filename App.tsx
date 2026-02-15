@@ -29,6 +29,8 @@ const App: React.FC = () => {
   const [pendingBaseHtml, setPendingBaseHtml] = useState<string | null>(null);
   const [pendingDiffBlocks, setPendingDiffBlocks] = useState<BlockDiffItem[]>([]);
   const [acceptedBlockIds, setAcceptedBlockIds] = useState<Set<string>>(new Set());
+  const [proposalScopeIndicator, setProposalScopeIndicator] = useState<string | null>(null);
+  const [workflowStatus, setWorkflowStatus] = useState<'draft' | 'proposal' | 'applied'>('draft');
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
     PreflightOptions,
@@ -132,6 +134,12 @@ const App: React.FC = () => {
     if (!previous) return;
     setContent(previous);
     setAiRevisionCount(aiHistoryRef.current.length);
+    setWorkflowStatus('draft');
+  };
+
+  const handleEditorContentChange = (nextHtml: string) => {
+    setContent(nextHtml);
+    if (workflowStatus !== 'draft') setWorkflowStatus('draft');
   };
 
   const applyPendingAiChange = () => {
@@ -143,6 +151,8 @@ const App: React.FC = () => {
     setPendingBaseHtml(null);
     setPendingDiffBlocks([]);
     setAcceptedBlockIds(new Set());
+    setProposalScopeIndicator(null);
+    setWorkflowStatus('applied');
   };
 
   const discardPendingAiChange = () => {
@@ -150,6 +160,8 @@ const App: React.FC = () => {
     setPendingBaseHtml(null);
     setPendingDiffBlocks([]);
     setAcceptedBlockIds(new Set());
+    setProposalScopeIndicator(null);
+    setWorkflowStatus('draft');
   };
 
   const togglePendingBlock = (id: string) => {
@@ -179,6 +191,7 @@ const App: React.FC = () => {
         if (!response.ok) return;
         const md = await response.text();
         setContent(markdownToHtml(md));
+        setWorkflowStatus('draft');
         setFileName(fixture.replaceAll('-', ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
       } catch {
         // Silent fallback for normal interactive usage.
@@ -250,6 +263,7 @@ const App: React.FC = () => {
       }
 
       setContent(html || '<p></p>');
+      setWorkflowStatus('draft');
       setFileName(file.name);
     } catch (error) {
       console.error("Error reading file:", error);
@@ -339,6 +353,8 @@ ${customPrompt || ''}`;
         setPendingAiHtml(nextHtml);
         setPendingDiffBlocks(diff);
         setAcceptedBlockIds(defaultAccepted);
+        setProposalScopeIndicator(isGenerateMode ? 'Režim: generování od nuly.' : 'Režim editace: AI mění jen relevantní bloky dle zadání.');
+        setWorkflowStatus('proposal');
         return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
       }
 
@@ -357,6 +373,8 @@ ${customPrompt || ''}`;
       setPendingAiHtml(nextHtml);
       setPendingDiffBlocks(diff);
       setAcceptedBlockIds(defaultAccepted);
+      setProposalScopeIndicator('Režim editace: AI mění jen relevantní bloky dle zadání.');
+      setWorkflowStatus('proposal');
       return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
 
     } catch (error) {
@@ -496,12 +514,15 @@ ${customPrompt || ''}`;
         
         {/* Editor Area */}
         <div className={`print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0 ${isAIOpen ? 'mr-[420px]' : ''}`}>
+          <div className="no-print sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200 px-3 py-1 text-xs text-gray-600">
+            {workflowStatus === 'proposal' ? 'Stav: návrh změn připraven (Ctrl+Enter = aplikovat, Esc = zrušit)' : workflowStatus === 'applied' ? 'Stav: změny aplikovány' : 'Stav: draft'}
+          </div>
           <PagedA4Preview
             html={content}
             title={fileName.replace(/\.(docx|doc|txt)$/i, '')}
             policy={DEFAULT_PAGED_LAYOUT_POLICY}
             editable={!isLoading}
-            onChangeHtml={setContent}
+            onChangeHtml={handleEditorContentChange}
           />
         </div>
 
@@ -522,6 +543,7 @@ ${customPrompt || ''}`;
             pendingDiffBlocks={pendingDiffBlocks}
             acceptedBlockIds={acceptedBlockIds}
             onTogglePendingBlock={togglePendingBlock}
+            scopeIndicator={proposalScopeIndicator}
           />
         </div>
       </main>

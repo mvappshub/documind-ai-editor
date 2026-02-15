@@ -45,8 +45,8 @@
 - [x] odstranění zbytečných labelů v patičce stránky
 - [x] zrušení výchozího ukázkového textu v dokumentu
 - [x] klávesové zkratky pro apply/reject návrhu
-- [ ] přehledný stavový řádek: draft / návrh připraven / aplikováno
-- [ ] explicitní indikátor “AI mění jen relevantní část” u edit režimu
+- [x] přehledný stavový řádek: draft / návrh připraven / aplikováno
+- [x] explicitní indikátor “AI mění jen relevantní část” u edit režimu
 
 ## 6) testy a hardening
 - [x] build + unit + parity běhy na každém hlavním balíku změn

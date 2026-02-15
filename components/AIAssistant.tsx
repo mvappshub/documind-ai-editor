@@ -14,6 +14,7 @@ interface AIAssistantProps {
   pendingDiffBlocks?: BlockDiffItem[];
   acceptedBlockIds?: Set<string>;
   onTogglePendingBlock?: (id: string) => void;
+  scopeIndicator?: string | null;
 }
 
 interface ChatMessage {
@@ -33,6 +34,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   pendingDiffBlocks = [],
   acceptedBlockIds = new Set(),
   onTogglePendingBlock,
+  scopeIndicator = null,
 }) => {
   const [customPrompt, setCustomPrompt] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -93,6 +95,9 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
       <div className="p-3 border-t border-slate-700/80 bg-[#111827]">
         {hasPendingChange && (
           <div className="mb-3 rounded-md border border-emerald-700/50 bg-emerald-950/40 p-2">
+            {scopeIndicator && (
+              <div className="text-[11px] text-emerald-300 mb-2">{scopeIndicator}</div>
+            )}
             <div className="text-xs text-emerald-300 mb-2">
               Návrh změn ({pendingDiffBlocks.length} bloků)
             </div>
