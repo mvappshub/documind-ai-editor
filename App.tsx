@@ -15,7 +15,7 @@ import { applyHeadingPageEndFix, applyWidowOrphanFix } from './utils/preflightAu
 import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
-import { AlertTriangle, CheckCircle2, Sparkles, Download, FileText, ChevronDown, Ruler, Undo2, Redo2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Sparkles, Download, FileText, ChevronDown, Ruler, Undo2, Redo2, Palette } from 'lucide-react';
 
 interface AiRevision {
   id: string;
@@ -30,6 +30,8 @@ interface EditorToolbarCommand {
   value?: string;
 }
 
+type AppTheme = 'default' | 'neo-brutalism';
+
 const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('capture') === '1'
@@ -43,7 +45,12 @@ const App: React.FC = () => {
   const [aiPanelWidth, setAiPanelWidth] = useState<number>(420);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
+  const [showThemeMenu, setShowThemeMenu] = useState<boolean>(false);
   const [showPreflight, setShowPreflight] = useState<boolean>(false);
+  const [appTheme, setAppTheme] = useState<AppTheme>(() => {
+    const stored = localStorage.getItem('documind_theme');
+    return stored === 'neo-brutalism' ? 'neo-brutalism' : 'default';
+  });
   const [pendingAiHtml, setPendingAiHtml] = useState<string | null>(null);
   const [pendingBaseHtml, setPendingBaseHtml] = useState<string | null>(null);
   const [pendingDiffBlocks, setPendingDiffBlocks] = useState<BlockDiffItem[]>([]);
@@ -69,6 +76,11 @@ const App: React.FC = () => {
   const [undoStack, setUndoStack] = useState<AiRevision[]>([]);
   const [redoStack, setRedoStack] = useState<AiRevision[]>([]);
   const isResizingRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    localStorage.setItem('documind_theme', appTheme);
+    document.documentElement.setAttribute('data-app-theme', appTheme);
+  }, [appTheme]);
 
   const pushAiRevision = (snapshot: string, label = 'AI edit') => {
     setUndoStack((prev) => {
@@ -535,7 +547,7 @@ ${customPrompt || ''}`;
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100">
+    <div className={`app-shell min-h-screen flex flex-col bg-gray-100 ${appTheme === 'neo-brutalism' ? 'theme-neo' : ''}`}>
       {/* Top Header */}
       {!isCaptureMode && (
         <header className="no-print app-header flex items-center justify-between sticky top-0 z-20 print:hidden">
@@ -744,6 +756,38 @@ ${customPrompt || ''}`;
             <Sparkles className="w-4 h-4" />
             <span className="hidden sm:inline">AI Tools</span>
           </button>
+
+          <div className="relative">
+            <button
+              onClick={() => setShowThemeMenu((prev) => !prev)}
+              className="header-btn border border-gray-300"
+              title="Nastavení designu"
+            >
+              <Palette className="w-4 h-4" />
+              <span className="hidden sm:inline">Design</span>
+              <ChevronDown className="w-3 h-3" />
+            </button>
+            {showThemeMenu && (
+              <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl border border-gray-200 py-1 z-30 shadow-[var(--shadow-lg)]">
+                <button
+                  onClick={() => { setAppTheme('default'); setShowThemeMenu(false); }}
+                  className={`block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 ${
+                    appTheme === 'default' ? 'text-emerald-700 font-semibold' : 'text-gray-700'
+                  }`}
+                >
+                  Default
+                </button>
+                <button
+                  onClick={() => { setAppTheme('neo-brutalism'); setShowThemeMenu(false); }}
+                  className={`block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 ${
+                    appTheme === 'neo-brutalism' ? 'text-emerald-700 font-semibold' : 'text-gray-700'
+                  }`}
+                >
+                  Neo-brutalism
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             onClick={() => setShowPreflight((prev) => !prev)}

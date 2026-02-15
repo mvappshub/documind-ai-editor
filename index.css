@@ -67,6 +67,35 @@ textarea {
   box-shadow: var(--shadow-xs);
 }
 
+.theme-neo {
+  background: #fde68a !important;
+}
+
+.theme-neo .app-header {
+  background: #fef3c7 !important;
+  backdrop-filter: none !important;
+  border-bottom: 3px solid #111827 !important;
+  box-shadow: 6px 6px 0 #111827 !important;
+}
+
+.theme-neo .header-btn {
+  border: 2px solid #111827 !important;
+  background: #fff !important;
+  color: #111827 !important;
+  border-radius: 10px !important;
+  box-shadow: 3px 3px 0 #111827;
+}
+
+.theme-neo .header-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #111827;
+}
+
+.theme-neo .header-btn-primary {
+  background: #22c55e !important;
+  color: #111827 !important;
+}
+
 .header-btn {
   height: 34px;
   padding: 0 12px;
@@ -114,6 +143,12 @@ textarea {
   position: relative;
   display: flex;
   flex-direction: column;
+}
+
+.theme-neo .a4-sheet {
+  border: 3px solid #111827;
+  border-radius: 0;
+  box-shadow: 8px 8px 0 #111827;
 }
 
 .a4-sheet-header,
@@ -228,6 +263,32 @@ textarea {
 
 .ai-assistant-panel {
   box-shadow: -4px 0 12px rgba(0, 0, 0, 0.03), var(--shadow-sm);
+}
+
+.theme-neo .ai-assistant-panel {
+  border-left: 3px solid #111827 !important;
+  box-shadow: -8px 0 0 #111827 !important;
+}
+
+.theme-neo .toolbar-btn {
+  border: 2px solid #111827 !important;
+  box-shadow: 2px 2px 0 #111827;
+}
+
+.theme-neo .toolbar-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #111827;
+}
+
+.theme-neo .msg-user {
+  background: #22c55e !important;
+  color: #111827 !important;
+  border: 2px solid #111827;
+}
+
+.theme-neo .msg-assistant {
+  border: 2px solid #111827 !important;
+  background: #fff !important;
 }
 
 .chat-msg {
