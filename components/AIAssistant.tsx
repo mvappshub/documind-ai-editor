@@ -39,7 +39,7 @@ const QUICK_ACTIONS: Array<{ type: AIActionType; label: string; prompt?: string 
   { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Vyvážit stránku' },
   {
     type: AIActionType.CUSTOM,
-    label: 'Komplexní sazební test',
+    label: 'Generovat ukázkový dokument',
     prompt:
       'Napiš mi článek s tabulkou, odrážkovým i číslovaným seznamem, běžnými odstavci a všemi druhy nadpisů H1 H2 H3. Téma zvol praktické (např. moderní vzdělávání nebo AI v praxi). Dbej na perfektní sazbu pro A4: jasná hierarchie, rytmus odstavců, konzistentní styl, žádné osamocené nadpisy, logické přechody mezi sekcemi a kvalitní čitelnost při tisku.',
   },
@@ -124,8 +124,8 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-gray-50">
-        <div className="rounded-md border border-gray-200 bg-white p-2">
+      <div className="flex-1 overflow-y-auto p-3 space-y-4 bg-gray-50">
+        <div className="rounded-xl border border-gray-200 bg-white p-3">
           <div className="text-[11px] uppercase tracking-wide text-gray-500 mb-2">Rychlé akce</div>
           <div className="grid grid-cols-2 gap-2">
             {QUICK_ACTIONS.map((action) => (
@@ -134,7 +134,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                 type="button"
                 disabled={isLoading}
                 onClick={() => handleQuickAction(action.type, action.label, action.prompt)}
-                className="text-left px-2 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-100 text-xs text-gray-800 disabled:opacity-50"
+                className="text-left px-2 py-1.5 rounded-md border border-gray-300 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-800 disabled:opacity-50"
               >
                 {action.label}
               </button>
@@ -142,8 +142,8 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
           </div>
         </div>
 
-        {revisionHistory.length > 0 && (
-          <div className="rounded-md border border-gray-200 bg-white p-2">
+        {revisionHistory.length >= 3 && (
+          <div className="rounded-xl border border-gray-200 bg-white p-2">
             <div className="text-[11px] uppercase tracking-wide text-gray-500 mb-1">AI historie</div>
             <div className="space-y-1">
               {revisionHistory.map((item) => (
@@ -242,6 +242,24 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
+        {hasPendingChange && (
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onApplyPending}
+              className="px-2 py-1 rounded-md text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700"
+            >
+              Aplikovat
+            </button>
+            <button
+              type="button"
+              onClick={onDiscardPending}
+              className="px-2 py-1 rounded-md text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
+            >
+              Zrušit
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );

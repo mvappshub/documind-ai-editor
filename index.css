@@ -227,7 +227,7 @@ textarea {
 }
 
 .ai-assistant-panel {
-  box-shadow: var(--shadow-sm);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.03), var(--shadow-sm);
 }
 
 .chat-msg {

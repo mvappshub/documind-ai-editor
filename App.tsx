@@ -15,7 +15,7 @@ import { applyHeadingPageEndFix, applyWidowOrphanFix } from './utils/preflightAu
 import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
-import { AlertTriangle, CheckCircle2, FileUp, Sparkles, Download, FileText, ChevronDown, Printer, Ruler, Undo2, Redo2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Sparkles, Download, FileText, ChevronDown, Ruler, Undo2, Redo2 } from 'lucide-react';
 
 interface AiRevision {
   id: string;
@@ -564,22 +564,55 @@ ${customPrompt || ''}`;
             className="hidden" 
           />
           
-          <button 
-            onClick={handlePrint}
-            className="header-btn border border-gray-300"
-            title="Print Document"
-          >
-            <Printer className="w-4 h-4" />
-            <span className="hidden sm:inline">Print</span>
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setShowExportMenu(!showExportMenu)}
+              className="header-btn border border-gray-300"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Soubor</span>
+              <ChevronDown className="w-3 h-3" />
+            </button>
 
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            className="header-btn border border-gray-300"
-          >
-            <FileUp className="w-4 h-4" />
-            <span className="hidden sm:inline">Import</span>
-          </button>
+            {showExportMenu && (
+              <div className="absolute left-0 mt-2 w-52 bg-white rounded-xl border border-gray-200 py-1 z-30 shadow-[var(--shadow-lg)]">
+                <button
+                  onClick={() => { handlePrint(); setShowExportMenu(false); }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Tisknout
+                </button>
+                <button
+                  onClick={() => { fileInputRef.current?.click(); setShowExportMenu(false); }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Importovat soubor
+                </button>
+                <div className="my-1 border-t border-gray-100"></div>
+                <button
+                  onClick={() => { saveAsHtml(content, fileName); setShowExportMenu(false); }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Export: Word Doc (.doc)
+                </button>
+                <button
+                  onClick={() => { saveAsTxt(content, fileName); setShowExportMenu(false); }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Export: Plain Text (.txt)
+                </button>
+                <button
+                  onClick={async () => {
+                    await saveLayoutChecksum(content, fileName);
+                    setShowExportMenu(false);
+                  }}
+                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                >
+                  Export: PDF Checksum (.sha256.txt)
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             onClick={handleUndoAiRevision}
@@ -688,46 +721,15 @@ ${customPrompt || ''}`;
             </button>
           </div>
 
-          <div className="relative">
-            <button 
-              onClick={() => setShowExportMenu(!showExportMenu)}
-              className="header-btn border border-gray-300"
-            >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Export</span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
-            
-            {showExportMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl border border-gray-200 py-1 z-30 shadow-[var(--shadow-lg)]">
-                <button 
-                  onClick={() => { saveAsHtml(content, fileName); setShowExportMenu(false); }}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  Word Doc (.doc)
-                </button>
-                <button 
-                  onClick={() => { saveAsTxt(content, fileName); setShowExportMenu(false); }}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  Plain Text (.txt)
-                </button>
-                <button
-                  onClick={async () => {
-                    await saveLayoutChecksum(content, fileName);
-                    setShowExportMenu(false);
-                  }}
-                  className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                >
-                  PDF Checksum (.sha256.txt)
-                </button>
-              </div>
-            )}
-          </div>
-
           <div className="h-6 w-px bg-gray-300 mx-1 hidden sm:block"></div>
 
-          <span className="hidden lg:inline-flex items-center rounded-full border border-gray-300 bg-white px-2 py-1 text-[11px] font-medium text-gray-600">
+          <span className={`hidden lg:inline-flex items-center rounded-full border px-2 py-1 text-[11px] font-medium ${
+            workflowStatus === 'applied'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              : workflowStatus === 'proposal'
+                ? 'border-amber-200 bg-amber-50 text-amber-700'
+                : 'border-gray-300 bg-white text-gray-600'
+          }`}>
             {workflowStatusLabel}
           </span>
 
