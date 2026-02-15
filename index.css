@@ -64,6 +64,39 @@
   color: #111827;
 }
 
+.a4-sheet-body h1,
+.a4-sheet-body h2,
+.a4-sheet-body h3,
+.a4-sheet-body h4,
+.a4-sheet-body h5,
+.a4-sheet-body h6 {
+  color: #0f172a;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 0.5em;
+}
+
+.a4-sheet-body h1 { font-size: 2rem; }
+.a4-sheet-body h2 { font-size: 1.5rem; }
+.a4-sheet-body h3 { font-size: 1.25rem; }
+.a4-sheet-body h4 { font-size: 1.125rem; }
+.a4-sheet-body h5 { font-size: 1rem; }
+.a4-sheet-body h6 { font-size: 0.9375rem; }
+
+.a4-sheet-body p {
+  margin: 0 0 0.85em;
+}
+
+.a4-sheet-body ul,
+.a4-sheet-body ol {
+  margin: 0 0 0.9em 1.4em;
+  padding: 0;
+}
+
+.a4-sheet-body li {
+  margin: 0 0 0.3em;
+}
+
 .a4-sheet-body .layout-keep-with-next {
   break-after: avoid-page;
   page-break-after: avoid;

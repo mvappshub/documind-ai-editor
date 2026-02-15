@@ -614,7 +614,7 @@ ${customPrompt || ''}`;
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', '<p>')}
+                onClick={() => issueEditorCommand('formatBlock', 'p')}
                 className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
               >
                 Odstavec
@@ -622,7 +622,7 @@ ${customPrompt || ''}`;
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', '<h1>')}
+                onClick={() => issueEditorCommand('formatBlock', 'h1')}
                 className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
               >
                 H1
@@ -630,7 +630,7 @@ ${customPrompt || ''}`;
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', '<h2>')}
+                onClick={() => issueEditorCommand('formatBlock', 'h2')}
                 className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
               >
                 H2
@@ -638,7 +638,7 @@ ${customPrompt || ''}`;
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', '<h3>')}
+                onClick={() => issueEditorCommand('formatBlock', 'h3')}
                 className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
               >
                 H3

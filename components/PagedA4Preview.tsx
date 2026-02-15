@@ -325,7 +325,20 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({
 
   const runCommand = (command: string, value?: string) => {
     if (!editable) return;
-    if (!restoreSavedSelection()) return;
+    if (!restoreSavedSelection()) {
+      const fallbackBody = activeBodyRef.current || (rootRef.current?.querySelector('.a4-sheet-body') as HTMLElement | null);
+      if (!fallbackBody) return;
+      fallbackBody.focus();
+      const range = document.createRange();
+      range.selectNodeContents(fallbackBody);
+      range.collapse(false);
+      const selection = window.getSelection();
+      if (!selection) return;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      savedRangeRef.current = range.cloneRange();
+    }
+    document.execCommand('styleWithCSS', false, 'false');
     document.execCommand(command, false, value);
     snapshotSelection();
     emitJoinedHtml();
@@ -408,6 +421,8 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({
                 suppressContentEditableWarning={editable}
                 onBlur={editable ? emitJoinedHtml : undefined}
                 onFocus={editable ? onEditorFocus : undefined}
+                onMouseUp={editable ? snapshotSelection : undefined}
+                onKeyUp={editable ? snapshotSelection : undefined}
               />
 
               {showFooter ? (
