@@ -17,7 +17,7 @@ const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('capture') === '1'
   );
-  const [content, setContent] = useState<string>('<h1>Welcome to DocuMind</h1><p>Start typing or upload a .docx file to begin...</p>');
+  const [content, setContent] = useState<string>('<p></p>');
   const [fileName, setFileName] = useState<string>('Untitled Document');
   const [isAIOpen, setIsAIOpen] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);

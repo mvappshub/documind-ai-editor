@@ -24,13 +24,7 @@ const quickActions: Array<{ label: string; type: AIActionType; icon: React.Compo
 
 export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAction, isLoading }) => {
   const [customPrompt, setCustomPrompt] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      text: 'Ahoj, jsem sazební asistent. Napiš mi, co mám v dokumentu upravit, a rovnou to provedu.',
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   if (!isOpen) return null;
 
@@ -78,7 +72,6 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
       <div className="p-4 border-b border-slate-700/80 flex items-center justify-between bg-[#111827]">
         <div className="flex items-center gap-2 text-emerald-400 font-semibold">
           <Sparkles className="w-5 h-5" />
-          <span>AI Assistant</span>
         </div>
         <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded-full text-slate-300">
           <X className="w-5 h-5" />
