@@ -1,31 +1,33 @@
 export type IntentMode = 'generate' | 'edit';
 
 const generateSignals = [
-  'napiš',
-  'sepiš',
-  'vytvoř',
+  'napis',
+  'sepis',
+  'vytvor',
   'vymysli',
-  'napsat',
+  'vygeneruj',
+  'novy dokument',
+  'od nuly',
+  'nahrad cely obsah',
   'create',
   'write',
   'generate',
-  'povídku',
-  'článek',
   'story',
   'manual',
+  'clanek',
 ];
 
 const editSignals = [
   'uprav',
   'oprav',
-  'přeformuluj',
-  'zlepši',
-  'sjednoť',
-  'rozlož',
+  'preformuluj',
+  'zlepsi',
+  'sjednot',
+  'rozloz',
   'sazbu',
   'preflight',
-  'zkrať',
-  'shrň',
+  'zkrat',
+  'shrn',
   'edit',
   'fix',
   'rewrite',
@@ -34,6 +36,8 @@ const editSignals = [
 const normalize = (value: string): string =>
   value
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 

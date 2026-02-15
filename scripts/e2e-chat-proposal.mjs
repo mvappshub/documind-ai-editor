@@ -51,9 +51,9 @@ const run = async () => {
     await page.locator('textarea').fill('Uprav první část textu do stručnějšího stylu.');
     await page.locator('form button[type="submit"]').click();
 
-    await page.waitForSelector('text=Mám připravený návrh změn', { timeout: 10000 });
-    await page.getByRole('button', { name: 'Aplikovat vybrané' }).click();
-    await page.waitForSelector('text=Stav: změny aplikovány', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="workflow-status"][data-workflow="proposal"]', { timeout: 15000 });
+    await page.locator('button', { hasText: 'Aplikovat vybran' }).first().click();
+    await page.waitForSelector('[data-testid="workflow-status"][data-workflow="applied"]', { timeout: 15000 });
 
     const pdfPath = path.join(outDir, 'chat-proposal-flow.pdf');
     await page.pdf({ path: pdfPath, format: 'A4', printBackground: true });

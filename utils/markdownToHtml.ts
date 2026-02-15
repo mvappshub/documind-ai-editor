@@ -1,3 +1,5 @@
+import { toDiagramDataAttribute } from './markdownDiagrams';
+
 const escapeHtml = (value: string) =>
   value
     .replaceAll('&', '&amp;')
@@ -32,10 +34,32 @@ export const markdownToHtml = (markdown: string): string => {
     }
   };
 
-  for (const rawLine of lines) {
+  for (let i = 0; i < lines.length; i += 1) {
+    const rawLine = lines[i];
     const line = rawLine.trim();
     if (!line) {
       closeLists();
+      continue;
+    }
+
+    const fenceOpen = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+    if (fenceOpen) {
+      closeLists();
+      const language = (fenceOpen[1] || '').toLowerCase();
+      const blockLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !/^```/.test(lines[i].trim())) {
+        blockLines.push(lines[i]);
+        i += 1;
+      }
+      const blockSource = blockLines.join('\n').trim();
+      if (language === 'mermaid') {
+        out.push(
+          `<p data-diagram-type="mermaid" data-diagram-source="${toDiagramDataAttribute(blockSource)}">[Diagram: Mermaid]</p>`
+        );
+      } else {
+        out.push(`<pre><code>${escapeHtml(blockSource)}</code></pre>`);
+      }
       continue;
     }
 
@@ -82,4 +106,3 @@ export const markdownToHtml = (markdown: string): string => {
   closeLists();
   return out.join('\n');
 };
-

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, ArrowRight } from 'lucide-react';
 import { AIActionType } from '../types';
 import type { BlockDiffItem } from '../utils/proposalDiff';
+
 interface RevisionItem {
   id: string;
   label: string;
@@ -31,17 +32,19 @@ interface ChatMessage {
   text: string;
 }
 
+export const SAMPLE_DOCUMENT_PROMPT =
+  'Vytvor novy dokument od nuly a nahrad cely obsah. Napis ukazkovy dokument v cestine pro A4 sazbu. Musi obsahovat: H1 H2 H3, bezne odstavce, odrazkovy i cislovany seznam, tabulku, kratkou citaci v blockquote a Mermaid diagram ve tvaru <p data-diagram-type="mermaid" data-diagram-source="graph TD&#10;A[Plan]-->B[Implementace]&#10;B-->C[Test]&#10;C-->D[Revize]">[Diagram: Mermaid]</p>. Tema zvol prakticke (napr. AI v praxi). Dbej na cistou hierarchii, plynule prechody mezi sekcemi, zadne osamocene nadpisy, vyvazene odstavce vhodne pro tisk, konzistentni styl a citelnost.';
+
 const QUICK_ACTIONS: Array<{ type: AIActionType; label: string; prompt?: string }> = [
   { type: AIActionType.SMART_TYPESET, label: 'Sjednotit sazbu' },
-  { type: AIActionType.SUMMARIZE, label: 'Rozdělit odstavce' },
-  { type: AIActionType.CZECH_TYPESET, label: 'Vytvořit tabulku z textu' },
-  { type: AIActionType.FIX_GRAMMAR, label: 'Opravit osamocené řádky' },
-  { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Vyvážit stránku' },
+  { type: AIActionType.SUMMARIZE, label: 'Rozdelit odstavce' },
+  { type: AIActionType.CZECH_TYPESET, label: 'Vytvorit tabulku z textu' },
+  { type: AIActionType.FIX_GRAMMAR, label: 'Opravit osamocene radky' },
+  { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Vyvazit stranku' },
   {
     type: AIActionType.CUSTOM,
-    label: 'Generovat ukázkový dokument',
-    prompt:
-      'Napiš mi článek s tabulkou, odrážkovým i číslovaným seznamem, běžnými odstavci a všemi druhy nadpisů H1 H2 H3. Téma zvol praktické (např. moderní vzdělávání nebo AI v praxi). Dbej na perfektní sazbu pro A4: jasná hierarchie, rytmus odstavců, konzistentní styl, žádné osamocené nadpisy, logické přechody mezi sekcemi a kvalitní čitelnost při tisku.',
+    label: 'Generovat ukazkovy dokument',
+    prompt: SAMPLE_DOCUMENT_PROMPT,
   },
 ];
 
@@ -97,7 +100,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
     const userMessage: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
-      text: `Spusť akci: ${label}`,
+      text: `Spust akci: ${label}`,
     };
     setMessages((prev) => [...prev, userMessage]);
 
@@ -126,7 +129,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
 
       <div className="flex-1 overflow-y-auto p-3 space-y-4 bg-gray-50">
         <div className="rounded-xl border border-gray-200 bg-white p-3">
-          <div className="text-[11px] uppercase tracking-wide text-gray-500 mb-2">Rychlé akce</div>
+          <div className="text-[11px] uppercase tracking-wide text-gray-500 mb-2">Rychle akce</div>
           <div className="grid grid-cols-2 gap-2">
             {QUICK_ACTIONS.map((action) => (
               <button
@@ -171,7 +174,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
             <span className="thinking-dots" aria-hidden="true">
               <span></span><span></span><span></span>
             </span>
-            Pracuju na úpravě dokumentu
+            Pracuju na uprave dokumentu
           </div>
         )}
       </div>
@@ -183,7 +186,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
               <div className="text-[11px] text-emerald-700 mb-2">{scopeIndicator}</div>
             )}
             <div className="text-xs font-medium text-emerald-800 mb-2">
-              Návrh změn ({pendingDiffBlocks.length} bloků)
+              Navrh zmen ({pendingDiffBlocks.length} bloku)
             </div>
             {qualityScore !== null && (
               <div className="text-[11px] text-emerald-700 mb-2">
@@ -214,14 +217,14 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                 onClick={onApplyPending}
                 className="px-2 py-1 rounded text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700"
               >
-                Aplikovat vybrané
+                Aplikovat vybrane
               </button>
               <button
                 type="button"
                 onClick={onDiscardPending}
                 className="px-2 py-1 rounded text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
               >
-                Zrušit návrh
+                Zrusit navrh
               </button>
             </div>
           </div>
@@ -230,7 +233,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
           <textarea
             value={customPrompt}
             onChange={(e) => setCustomPrompt(e.target.value)}
-            placeholder="Napiš pokyn pro sazbu nebo tvorbu textu..."
+            placeholder="Napis pokyn pro sazbu nebo tvorbu textu..."
             className="w-full p-3 pr-10 rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm min-h-[80px] resize-none"
             disabled={isLoading}
           />
@@ -256,7 +259,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
               onClick={onDiscardPending}
               className="px-2 py-1 rounded-md text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
             >
-              Zrušit
+              Zrusit
             </button>
           </div>
         )}

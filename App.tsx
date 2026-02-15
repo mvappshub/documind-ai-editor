@@ -12,10 +12,12 @@ import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt, saveLayoutChecksum }
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
 import { applyHeadingPageEndFix, applyWidowOrphanFix } from './utils/preflightAutoFix';
+import { clearDraft, loadDraft, saveDraft, type DraftPayload } from './utils/draftStorage';
+import { getWorkflowStatusMeta, shouldShowPreflightPanel, type WorkflowStatus } from './utils/preflightUi';
 import { DEFAULT_PAGED_LAYOUT_POLICY } from './types/pagedPolicy';
 import { AIActionType } from './types';
 import { PROMPTS } from './constants';
-import { Sparkles, Download, FileText, ChevronDown, Undo2, Redo2, Palette } from 'lucide-react';
+import { Sparkles, FileText, ChevronDown, Undo2, Redo2, Palette } from 'lucide-react';
 
 interface AiRevision {
   id: string;
@@ -46,7 +48,6 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const [showThemeMenu, setShowThemeMenu] = useState<boolean>(false);
-  const [showPreflight] = useState<boolean>(false);
   const [appTheme, setAppTheme] = useState<AppTheme>(() => {
     const stored = localStorage.getItem('documind_theme');
     return stored === 'neo-brutalism' ? 'neo-brutalism' : 'default';
@@ -58,9 +59,11 @@ const App: React.FC = () => {
   const [proposalScopeIndicator, setProposalScopeIndicator] = useState<string | null>(null);
   const [proposalQualityScore, setProposalQualityScore] = useState<number | null>(null);
   const [proposalQualityIssues, setProposalQualityIssues] = useState<string[]>([]);
-  const [workflowStatus, setWorkflowStatus] = useState<'draft' | 'proposal' | 'applied'>('draft');
+  const [workflowStatus, setWorkflowStatus] = useState<WorkflowStatus>('draft');
   const [toolbarCommand, setToolbarCommand] = useState<EditorToolbarCommand | null>(null);
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
+  const [lastAutoSavedAt, setLastAutoSavedAt] = useState<number | null>(null);
+  const [recoveryDraft, setRecoveryDraft] = useState<DraftPayload | null>(null);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
     PreflightOptions,
     'enableWidow' | 'enableOrphan' | 'enableHeadingAtPageEnd' | 'minLinesPerFragment' | 'minLinesAfterHeading'
@@ -81,6 +84,25 @@ const App: React.FC = () => {
     localStorage.setItem('documind_theme', appTheme);
     document.documentElement.setAttribute('data-app-theme', appTheme);
   }, [appTheme]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const hasFixture = Boolean(params.get('fixture'));
+    if (hasFixture || isCaptureMode) return;
+    const draft = loadDraft();
+    if (!draft || !draft.content.trim()) return;
+    setRecoveryDraft(draft);
+    setLastAutoSavedAt(draft.savedAt);
+  }, [isCaptureMode]);
+
+  useEffect(() => {
+    if (isCaptureMode || recoveryDraft) return;
+    const timeout = window.setTimeout(() => {
+      const saved = saveDraft({ fileName, content });
+      if (saved) setLastAutoSavedAt(saved.savedAt);
+    }, 700);
+    return () => window.clearTimeout(timeout);
+  }, [content, fileName, isCaptureMode, recoveryDraft]);
 
   const pushAiRevision = (snapshot: string, label = 'AI edit') => {
     setUndoStack((prev) => {
@@ -539,6 +561,34 @@ ${customPrompt || ''}`;
     }, 1200);
   };
 
+  const restoreRecoveryDraft = () => {
+    if (!recoveryDraft) return;
+    setContent(recoveryDraft.content || '<p></p>');
+    setFileName(recoveryDraft.fileName || 'Untitled Document');
+    setWorkflowStatus('draft');
+    setLastAutoSavedAt(recoveryDraft.savedAt);
+    setRecoveryDraft(null);
+  };
+
+  const dismissRecoveryDraft = () => {
+    clearDraft();
+    setRecoveryDraft(null);
+  };
+
+  const autoSaveLabel = (): string => {
+    if (!lastAutoSavedAt) return 'Auto-save inactive';
+    const diffSeconds = Math.max(0, Math.floor((Date.now() - lastAutoSavedAt) / 1000));
+    if (diffSeconds < 5) return 'Auto-saved just now';
+    if (diffSeconds < 60) return `Auto-saved ${diffSeconds}s ago`;
+    const diffMinutes = Math.floor(diffSeconds / 60);
+    if (diffMinutes < 60) return `Auto-saved ${diffMinutes}m ago`;
+    return `Auto-saved ${new Date(lastAutoSavedAt).toLocaleTimeString()}`;
+  };
+
+  const showPreflight = !isCaptureMode;
+  const workflowMeta = getWorkflowStatusMeta(workflowStatus);
+  const preflightVisible = shouldShowPreflightPanel(showPreflight, preflightIssues.length);
+
   return (
     <div className={`app-shell min-h-screen flex flex-col bg-gray-100 ${appTheme === 'neo-brutalism' ? 'theme-neo' : ''}`}>
       {/* Top Header */}
@@ -600,7 +650,16 @@ ${customPrompt || ''}`;
               onChange={(e) => setFileName(e.target.value)}
               className="font-semibold text-gray-800 focus:outline-none focus:border-b-2 focus:border-emerald-500 bg-transparent"
             />
-            <p className="text-xs text-gray-500">Auto-saved locally</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xs text-gray-500">{autoSaveLabel()}</p>
+              <span
+                data-testid="workflow-status"
+                data-workflow={workflowMeta.value}
+                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${workflowMeta.toneClass}`}
+              >
+                {workflowMeta.label}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -769,6 +828,30 @@ ${customPrompt || ''}`;
         </header>
       )}
 
+      {!isCaptureMode && recoveryDraft && (
+        <div className="no-print border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden">
+          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3">
+            <p>Nalezen ulozeny koncept z predchozi relace. Chcete ho obnovit?</p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={restoreRecoveryDraft}
+                className="rounded bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+              >
+                Obnovit
+              </button>
+              <button
+                type="button"
+                onClick={dismissRecoveryDraft}
+                className="rounded border border-amber-300 bg-white px-2 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+              >
+                Zahodit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Workspace */}
       <main className="flex-1 relative flex overflow-hidden min-h-0">
         
@@ -819,7 +902,45 @@ ${customPrompt || ''}`;
         </div>
       </main>
 
-      {showPreflight && preflightIssues.length > 0 && null}
+      {preflightVisible && (
+        <aside className="no-print fixed left-4 bottom-4 z-20 w-[360px] max-h-[48vh] overflow-auto rounded-xl border border-gray-200 bg-white p-3 shadow-lg print:hidden">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-gray-900">Preflight</h2>
+            <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+              {preflightIssues.length}
+            </span>
+          </div>
+          <div className="space-y-2">
+            {preflightIssues.map((issue) => (
+              <div key={issue.id} className="rounded-lg border border-amber-200 bg-amber-50 p-2">
+                <div className="mb-1 flex items-center justify-between text-xs text-amber-900">
+                  <span className="font-semibold">{issue.type}</span>
+                  <span>Strana {issue.page}</span>
+                </div>
+                <p className="text-sm text-amber-900">{issue.message}</p>
+                <p className="mt-1 text-xs text-amber-800">"{issue.excerpt}"</p>
+                <p className="mt-1 text-xs text-gray-700">{suggestionForIssueType(issue.type)}</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => jumpToIssueBlock(issue)}
+                    className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-100"
+                  >
+                    Najit v dokumentu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyHeadingFix(issue)}
+                    className="rounded bg-emerald-600 px-2 py-1 text-xs text-white hover:bg-emerald-700"
+                  >
+                    Opravit
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
     </div>
   );
 };

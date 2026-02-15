@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { A4_LAYOUT, contentHeightMm, contentWidthMm } from '../constants/layout';
 import type { PageNumberFormat, PagedLayoutPolicy } from '../types/pagedPolicy';
+import { renderMermaidPlaceholders } from '../utils/mermaidRender';
 
 interface PagedA4PreviewProps {
   html: string;
@@ -15,6 +16,7 @@ const MM_TO_PX = 96 / 25.4;
 const contentWidthPx = contentWidthMm * MM_TO_PX;
 const contentHeightPx = contentHeightMm * MM_TO_PX;
 const MAX_TEXT_CHARS_PER_PAGE_BLOCK = 420;
+let mermaidInitialized = false;
 
 type BlockKind = 'heading' | 'caption' | 'table' | 'list' | 'blockquote' | 'pre' | 'paragraph' | 'other';
 
@@ -288,6 +290,36 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({
     }, 120);
     return () => window.clearTimeout(id);
   }, [html]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      if (!rootRef.current) return;
+      const hasMermaid = Boolean(rootRef.current.querySelector('[data-diagram-type="mermaid"]'));
+      if (!hasMermaid) return;
+
+      try {
+        const mermaidModule = await import('mermaid');
+        const mermaid = mermaidModule.default;
+        if (!mermaidInitialized) {
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            theme: 'neutral',
+          });
+          mermaidInitialized = true;
+        }
+        if (cancelled || !rootRef.current) return;
+        await renderMermaidPlaceholders(rootRef.current, mermaid);
+      } catch {
+        // Keep diagram placeholders if render fails.
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [pages]);
 
   useEffect(() => {
     if (!editable) return;

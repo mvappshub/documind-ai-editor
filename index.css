@@ -145,6 +145,13 @@ textarea {
   flex-direction: column;
 }
 
+.a4-sheet,
+.a4-sheet-header,
+.a4-sheet-footer,
+.a4-sheet-body {
+  box-sizing: border-box;
+}
+
 .theme-neo .a4-sheet {
   border: 3px solid #111827;
   border-radius: 0;
@@ -383,6 +390,32 @@ textarea {
   page-break-before: avoid;
 }
 
+.a4-sheet-body .diagram-mermaid {
+  width: 100%;
+  margin: 0.35em 0 1em;
+  padding: 0.45em;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.a4-sheet-body .diagram-mermaid svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.a4-sheet-body .diagram-mermaid-error {
+  white-space: pre-wrap;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  padding: 0.5em;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -420,6 +453,15 @@ textarea {
     width: 210mm !important;
     max-width: 210mm !important;
     margin: 0 auto !important;
+  }
+
+  .theme-neo {
+    background: #fff !important;
+  }
+
+  .theme-neo .a4-sheet {
+    border: 0 !important;
+    box-shadow: none !important;
   }
 
   .print-area .ql-toolbar,
@@ -519,6 +561,12 @@ textarea {
 
   .a4-sheet {
     display: block !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: 297mm !important;
+    height: 297mm !important;
+    overflow: hidden !important;
+    border: 0 !important;
     box-shadow: none !important;
     border-radius: 0 !important;
     break-after: page;
