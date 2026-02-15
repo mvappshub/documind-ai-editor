@@ -7,8 +7,8 @@
 - [x] pravý AI panel fixně docknutý přes celou pravou stranu
 - [x] odstranění zbytečných UI výplní (welcome text, dekorativní chat prvky)
 - [x] zúžení hlavní horní lišty
-- [ ] dolaďit responsivní chování panelu na menších noteboocích (1366x768)
-- [ ] přidat volitelný split-resize pravého panelu (drag šířka)
+- [x] dolaďit responsivní chování panelu na menších noteboocích (1366x768)
+- [x] přidat volitelný split-resize pravého panelu (drag šířka)
 
 ## 2) AI workflow (safety-first)
 - [x] chat-based asistent místo modalu

@@ -31,6 +31,7 @@ const App: React.FC = () => {
   const [content, setContent] = useState<string>('<p></p>');
   const [fileName, setFileName] = useState<string>('Untitled Document');
   const [isAIOpen, setIsAIOpen] = useState<boolean>(false);
+  const [aiPanelWidth, setAiPanelWidth] = useState<number>(420);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const [showPreflight, setShowPreflight] = useState<boolean>(false);
@@ -55,6 +56,7 @@ const App: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [undoStack, setUndoStack] = useState<AiRevision[]>([]);
   const [redoStack, setRedoStack] = useState<AiRevision[]>([]);
+  const isResizingRef = useRef<boolean>(false);
 
   const pushAiRevision = (snapshot: string, label = 'AI edit') => {
     setUndoStack((prev) => {
@@ -99,6 +101,43 @@ const App: React.FC = () => {
   const handleEditorContentChange = (nextHtml: string) => {
     setContent(nextHtml);
     if (workflowStatus !== 'draft') setWorkflowStatus('draft');
+  };
+
+  useEffect(() => {
+    const onResize = () => {
+      const maxWidth = Math.max(320, Math.min(560, window.innerWidth - 280));
+      setAiPanelWidth((prev) => Math.max(320, Math.min(maxWidth, prev)));
+    };
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const onMouseMove = (event: MouseEvent) => {
+      if (!isResizingRef.current) return;
+      const maxWidth = Math.max(320, Math.min(560, window.innerWidth - 280));
+      const nextWidth = window.innerWidth - event.clientX;
+      setAiPanelWidth(Math.max(320, Math.min(maxWidth, nextWidth)));
+    };
+    const onMouseUp = () => {
+      isResizingRef.current = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, []);
+
+  const startResizePanel = () => {
+    isResizingRef.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
   };
 
   const applyPendingAiChange = () => {
@@ -481,7 +520,10 @@ ${customPrompt || ''}`;
       <main className="flex-1 relative flex overflow-hidden min-h-0">
         
         {/* Editor Area */}
-        <div className={`print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0 ${isAIOpen ? 'mr-[420px]' : ''}`}>
+        <div
+          className="print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0"
+          style={{ marginRight: isAIOpen ? `${aiPanelWidth}px` : 0 }}
+        >
           <div className="no-print sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200 px-3 py-1 text-xs text-gray-600">
             {workflowStatus === 'proposal' ? 'Stav: návrh změn připraven (Ctrl+Enter = aplikovat, Esc = zrušit)' : workflowStatus === 'applied' ? 'Stav: změny aplikovány' : 'Stav: draft'}
           </div>
@@ -496,10 +538,17 @@ ${customPrompt || ''}`;
 
         {/* AI Command Panel */}
         <div
-          className={`no-print print:hidden fixed right-0 top-14 bottom-0 w-[420px] z-30 ${
+          className={`no-print print:hidden fixed right-0 top-14 bottom-0 z-30 ${
             isCaptureMode || !isAIOpen ? 'hidden' : ''
           }`}
+          style={{ width: `${aiPanelWidth}px` }}
         >
+          <button
+            type="button"
+            aria-label="Resize panel"
+            onMouseDown={startResizePanel}
+            className="absolute left-0 top-0 bottom-0 w-1 cursor-col-resize bg-transparent hover:bg-emerald-200/40"
+          />
           <AIAssistant 
             isOpen={isAIOpen} 
             onClose={() => setIsAIOpen(false)} 
