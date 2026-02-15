@@ -7,7 +7,7 @@ import { aiResponseToEditorHtml } from './utils/aiLayout';
 import { applyScopedPatch, enforceTypesetRules } from './utils/typesetEngine';
 import { buildBlockDiff, mergeAcceptedBlocks, type BlockDiffItem } from './utils/proposalDiff';
 import { classifyIntentMode } from './utils/intentClassifier';
-import { validateAiOutput } from './utils/qualityGate';
+import { assessTypesetQuality, validateAiOutput } from './utils/qualityGate';
 import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
@@ -40,6 +40,8 @@ const App: React.FC = () => {
   const [pendingDiffBlocks, setPendingDiffBlocks] = useState<BlockDiffItem[]>([]);
   const [acceptedBlockIds, setAcceptedBlockIds] = useState<Set<string>>(new Set());
   const [proposalScopeIndicator, setProposalScopeIndicator] = useState<string | null>(null);
+  const [proposalQualityScore, setProposalQualityScore] = useState<number | null>(null);
+  const [proposalQualityIssues, setProposalQualityIssues] = useState<string[]>([]);
   const [workflowStatus, setWorkflowStatus] = useState<'draft' | 'proposal' | 'applied'>('draft');
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
@@ -150,6 +152,8 @@ const App: React.FC = () => {
     setPendingDiffBlocks([]);
     setAcceptedBlockIds(new Set());
     setProposalScopeIndicator(null);
+    setProposalQualityScore(null);
+    setProposalQualityIssues([]);
     setWorkflowStatus('applied');
   };
 
@@ -159,6 +163,8 @@ const App: React.FC = () => {
     setPendingDiffBlocks([]);
     setAcceptedBlockIds(new Set());
     setProposalScopeIndicator(null);
+    setProposalQualityScore(null);
+    setProposalQualityIssues([]);
     setWorkflowStatus('draft');
   };
 
@@ -335,6 +341,12 @@ ${customPrompt || ''}`;
           isGenerateMode ? 'generate' : 'edit'
         );
         const nextHtml = isGenerateMode ? refinedHtml : applyScopedPatch(content, refinedHtml, customPrompt);
+        const quality = assessTypesetQuality(
+          content,
+          nextHtml,
+          customPrompt,
+          isGenerateMode ? 'generate' : 'edit'
+        );
         const validationError = validateAiOutput(
           content,
           nextHtml,
@@ -351,6 +363,8 @@ ${customPrompt || ''}`;
         setPendingDiffBlocks(diff);
         setAcceptedBlockIds(defaultAccepted);
         setProposalScopeIndicator(isGenerateMode ? 'Režim: generování od nuly.' : 'Režim editace: AI mění jen relevantní bloky dle zadání.');
+        setProposalQualityScore(quality.score);
+        setProposalQualityIssues(quality.issues);
         setWorkflowStatus('proposal');
         return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
       }
@@ -364,6 +378,7 @@ ${customPrompt || ''}`;
       if (validationError) {
         return validationError;
       }
+      const quality = assessTypesetQuality(content, nextHtml, undefined, 'edit');
       const diff = buildBlockDiff(content, nextHtml).filter((item) => item.changed);
       const defaultAccepted = new Set(diff.map((item) => item.id));
       setPendingBaseHtml(content);
@@ -371,6 +386,8 @@ ${customPrompt || ''}`;
       setPendingDiffBlocks(diff);
       setAcceptedBlockIds(defaultAccepted);
       setProposalScopeIndicator('Režim editace: AI mění jen relevantní bloky dle zadání.');
+      setProposalQualityScore(quality.score);
+      setProposalQualityIssues(quality.issues);
       setWorkflowStatus('proposal');
       return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
 
@@ -562,6 +579,8 @@ ${customPrompt || ''}`;
             onTogglePendingBlock={togglePendingBlock}
             scopeIndicator={proposalScopeIndicator}
             revisionHistory={undoStack.slice(-8).reverse()}
+            qualityScore={proposalQualityScore}
+            qualityIssues={proposalQualityIssues}
           />
         </div>
       </main>

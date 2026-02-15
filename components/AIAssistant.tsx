@@ -21,6 +21,8 @@ interface AIAssistantProps {
   onTogglePendingBlock?: (id: string) => void;
   scopeIndicator?: string | null;
   revisionHistory?: RevisionItem[];
+  qualityScore?: number | null;
+  qualityIssues?: string[];
 }
 
 interface ChatMessage {
@@ -42,6 +44,8 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   onTogglePendingBlock,
   scopeIndicator = null,
   revisionHistory = [],
+  qualityScore = null,
+  qualityIssues = [],
 }) => {
   const [customPrompt, setCustomPrompt] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -120,6 +124,12 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
             <div className="text-xs text-emerald-300 mb-2">
               Návrh změn ({pendingDiffBlocks.length} bloků)
             </div>
+            {qualityScore !== null && (
+              <div className="text-[11px] text-emerald-300 mb-2">
+                Kvalita sazby: {qualityScore}/100
+                {qualityIssues.length > 0 ? ` | issues: ${qualityIssues.join(', ')}` : ''}
+              </div>
+            )}
             <div className="max-h-36 overflow-y-auto space-y-1 mb-2">
               {pendingDiffBlocks.map((block) => (
                 <label key={block.id} className="flex items-start gap-2 text-xs text-slate-200">

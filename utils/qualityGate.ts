@@ -1,4 +1,8 @@
 export type GateMode = 'edit' | 'generate';
+export interface QualityAssessment {
+  score: number;
+  issues: string[];
+}
 
 const htmlToPlainText = (html: string): string => {
   const tmp = document.createElement('div');
@@ -64,4 +68,41 @@ export const validateAiOutput = (
   }
 
   return null;
+};
+
+export const assessTypesetQuality = (
+  beforeHtml: string,
+  afterHtml: string,
+  request?: string,
+  mode: GateMode = 'edit'
+): QualityAssessment => {
+  let score = 100;
+  const issues: string[] = [];
+
+  if (hasRiskyShrink(beforeHtml, afterHtml, request)) {
+    score -= 35;
+    issues.push('risky_shrink');
+  }
+
+  const text = htmlToPlainText(afterHtml);
+  const glued = countGluedWordArtifacts(text);
+  if (glued > 0) {
+    score -= Math.min(20, glued * 4);
+    issues.push('glued_words');
+  }
+
+  if (mode === 'generate' && hasHeadingHierarchyIssue(afterHtml)) {
+    score -= 20;
+    issues.push('heading_hierarchy');
+  }
+
+  if (tooManyVeryLongParagraphs(afterHtml)) {
+    score -= 20;
+    issues.push('long_paragraphs');
+  }
+
+  return {
+    score: Math.max(0, Math.min(100, score)),
+    issues,
+  };
 };

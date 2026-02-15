@@ -31,7 +31,7 @@
 - [x] pravidla keep-with-next pro nadpis + první odstavec při AI úpravách
 - [x] normalizace seznamů/tabulek deterministicky bez závislosti na AI
 - [x] české typografické mikropravidla (mezery, pomlčky, uvozovky) jako auto-fix pass
-- [ ] scoring kvality sazby (0-100) + důvody failu
+- [x] scoring kvality sazby (0-100) + důvody failu
 
 ## 4) preflight & print parity
 - [x] preflight panel a základní issue typy (widow/orphan/heading-end)
