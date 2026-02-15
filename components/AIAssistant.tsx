@@ -31,12 +31,18 @@ interface ChatMessage {
   text: string;
 }
 
-const QUICK_ACTIONS: Array<{ type: AIActionType; label: string }> = [
+const QUICK_ACTIONS: Array<{ type: AIActionType; label: string; prompt?: string }> = [
   { type: AIActionType.SMART_TYPESET, label: 'Sjednotit sazbu' },
   { type: AIActionType.SUMMARIZE, label: 'Rozdělit odstavce' },
   { type: AIActionType.CZECH_TYPESET, label: 'Tabulky z dat' },
   { type: AIActionType.FIX_GRAMMAR, label: 'Vdovy a sirotci' },
   { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Vyvážit stránku' },
+  {
+    type: AIActionType.CUSTOM,
+    label: 'Test: kompletní sazba',
+    prompt:
+      'Napiš mi článek s tabulkou, odrážkovým i číslovaným seznamem, běžnými odstavci a všemi druhy nadpisů H1 H2 H3. Téma zvol praktické (např. moderní vzdělávání nebo AI v praxi). Dbej na perfektní sazbu pro A4: jasná hierarchie, rytmus odstavců, konzistentní styl, žádné osamocené nadpisy, logické přechody mezi sekcemi a kvalitní čitelnost při tisku.',
+  },
 ];
 
 export const AIAssistant: React.FC<AIAssistantProps> = ({
@@ -87,7 +93,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
     setMessages((prev) => [...prev, assistantMessage]);
   };
 
-  const handleQuickAction = async (type: AIActionType, label: string) => {
+  const handleQuickAction = async (type: AIActionType, label: string, prompt?: string) => {
     const userMessage: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
@@ -97,7 +103,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
 
     let assistantReply = '';
     try {
-      assistantReply = await onAction(type);
+      assistantReply = await onAction(type, prompt);
     } catch (error) {
       assistantReply = `Chyba AI: ${(error as Error).message}`;
     }
@@ -127,7 +133,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                 key={action.label}
                 type="button"
                 disabled={isLoading}
-                onClick={() => handleQuickAction(action.type, action.label)}
+                onClick={() => handleQuickAction(action.type, action.label, action.prompt)}
                 className="text-left px-2 py-1.5 rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 disabled:opacity-50"
               >
                 {action.label}
