@@ -301,6 +301,13 @@ const App: React.FC = () => {
     window.print();
   };
 
+  const workflowStatusLabel =
+    workflowStatus === 'proposal'
+      ? 'Návrh připraven'
+      : workflowStatus === 'applied'
+        ? 'Aplikováno'
+        : 'Draft';
+
   const createProposalFromHtml = (nextHtml: string, scopeText: string, okMessage: string): string => {
     if (nextHtml.trim() === content.trim()) {
       return 'Bez změny: dokument už odpovídá požadovaným sazbovým pravidlům.';
@@ -594,6 +601,93 @@ ${customPrompt || ''}`;
             <span className="hidden sm:inline">Redo</span>
           </button>
 
+          <div className="h-6 w-px bg-gray-300 mx-1 hidden lg:block"></div>
+
+          <div className="hidden xl:flex items-center gap-1 overflow-x-auto max-w-[520px]">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('formatBlock', 'p')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+            >
+              Odstavec
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('formatBlock', 'h1')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+            >
+              H1
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('formatBlock', 'h2')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+            >
+              H2
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('formatBlock', 'h3')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+            >
+              H3
+            </button>
+            <span className="mx-1 h-5 w-px bg-gray-300 shrink-0" />
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('bold')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 font-semibold shrink-0"
+            >
+              B
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('italic')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 italic shrink-0"
+            >
+              I
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('underline')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 underline shrink-0"
+            >
+              U
+            </button>
+            <span className="mx-1 h-5 w-px bg-gray-300 shrink-0" />
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('insertUnorderedList')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+            >
+              Odrážky
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('insertOrderedList')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+            >
+              Číslování
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => issueEditorCommand('removeFormat')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+            >
+              Vyčistit
+            </button>
+          </div>
+
           <div className="relative">
             <button 
               onClick={() => setShowExportMenu(!showExportMenu)}
@@ -631,7 +725,11 @@ ${customPrompt || ''}`;
             )}
           </div>
 
-          <div className="h-6 w-px bg-gray-300 mx-2 hidden sm:block"></div>
+          <div className="h-6 w-px bg-gray-300 mx-1 hidden sm:block"></div>
+
+          <span className="hidden lg:inline-flex items-center rounded-full border border-gray-300 bg-white px-2 py-1 text-[11px] font-medium text-gray-600">
+            {workflowStatusLabel}
+          </span>
 
           <button 
             onClick={() => setIsAIOpen(!isAIOpen)}
@@ -655,10 +753,12 @@ ${customPrompt || ''}`;
             title="Toggle preflight checks"
           >
             <Ruler className="w-4 h-4" />
-            <span className="hidden sm:inline">Preflight {preflightIssues.length}</span>
-            <span className="text-xs px-1.5 py-0.5 rounded bg-white/70 border border-current/20">
-              {preflightIssues.length}
-            </span>
+            <span className="hidden sm:inline">Preflight</span>
+            {preflightIssues.length > 0 && (
+              <span className="text-xs px-1.5 py-0.5 rounded bg-white/70 border border-current/20">
+                {preflightIssues.length}
+              </span>
+            )}
           </button>
 
         </div>
@@ -673,95 +773,6 @@ ${customPrompt || ''}`;
           className="print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0"
           style={{ marginRight: isAIOpen ? `${aiPanelWidth}px` : 0 }}
         >
-          <div className="no-print sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200 px-3 py-1 flex items-center gap-3 min-h-9">
-            <div className="text-xs text-gray-600 whitespace-nowrap">
-              {workflowStatus === 'proposal' ? 'Stav: návrh změn připraven (Ctrl+Enter = aplikovat, Esc = zrušit)' : workflowStatus === 'applied' ? 'Stav: změny aplikovány' : 'Stav: draft'}
-            </div>
-            <div className="flex items-center gap-1 overflow-x-auto ml-auto">
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', 'p')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
-              >
-                Odstavec
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', 'h1')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
-              >
-                H1
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', 'h2')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
-              >
-                H2
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('formatBlock', 'h3')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
-              >
-                H3
-              </button>
-              <span className="mx-1 h-5 w-px bg-gray-300 shrink-0" />
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('bold')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 font-semibold shrink-0"
-              >
-                B
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('italic')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 italic shrink-0"
-              >
-                I
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('underline')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 underline shrink-0"
-              >
-                U
-              </button>
-              <span className="mx-1 h-5 w-px bg-gray-300 shrink-0" />
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('insertUnorderedList')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
-              >
-                Odrážky
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('insertOrderedList')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
-              >
-                Číslování
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => issueEditorCommand('removeFormat')}
-                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
-              >
-                Vyčistit
-              </button>
-            </div>
-          </div>
           <PagedA4Preview
             html={content}
             title={fileName.replace(/\.(docx|doc|txt)$/i, '')}

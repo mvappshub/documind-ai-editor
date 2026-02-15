@@ -34,12 +34,12 @@ interface ChatMessage {
 const QUICK_ACTIONS: Array<{ type: AIActionType; label: string; prompt?: string }> = [
   { type: AIActionType.SMART_TYPESET, label: 'Sjednotit sazbu' },
   { type: AIActionType.SUMMARIZE, label: 'Rozdělit odstavce' },
-  { type: AIActionType.CZECH_TYPESET, label: 'Tabulky z dat' },
-  { type: AIActionType.FIX_GRAMMAR, label: 'Vdovy a sirotci' },
+  { type: AIActionType.CZECH_TYPESET, label: 'Vytvořit tabulku z textu' },
+  { type: AIActionType.FIX_GRAMMAR, label: 'Opravit osamocené řádky' },
   { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Vyvážit stránku' },
   {
     type: AIActionType.CUSTOM,
-    label: 'Test: kompletní sazba',
+    label: 'Komplexní sazební test',
     prompt:
       'Napiš mi článek s tabulkou, odrážkovým i číslovaným seznamem, běžnými odstavci a všemi druhy nadpisů H1 H2 H3. Téma zvol praktické (např. moderní vzdělávání nebo AI v praxi). Dbej na perfektní sazbu pro A4: jasná hierarchie, rytmus odstavců, konzistentní styl, žádné osamocené nadpisy, logické přechody mezi sekcemi a kvalitní čitelnost při tisku.',
   },
@@ -116,17 +116,17 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   };
 
   return (
-    <aside className="h-full w-full bg-[#0f172a] text-slate-100 border-l border-slate-700/80 flex flex-col shadow-sm">
-      <div className="h-12 px-3 border-b border-slate-700/80 flex items-center justify-between bg-[#111827]">
-        <div className="text-sm font-semibold text-emerald-300">AI Assistant</div>
-        <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded-full text-slate-300">
+    <aside className="h-full w-full bg-white text-gray-900 border-l border-gray-200 flex flex-col shadow-sm">
+      <div className="h-12 px-3 border-b border-gray-200 flex items-center justify-between bg-white">
+        <div className="text-sm font-semibold text-gray-900">AI Assistant</div>
+        <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full text-gray-500">
           <X className="w-5 h-5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-[#0f172a]">
-        <div className="rounded-md border border-slate-700 bg-slate-900/40 p-2">
-          <div className="text-[11px] uppercase tracking-wide text-slate-400 mb-2">Rychlé akce</div>
+      <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-gray-50">
+        <div className="rounded-md border border-gray-200 bg-white p-2">
+          <div className="text-[11px] uppercase tracking-wide text-gray-500 mb-2">Rychlé akce</div>
           <div className="grid grid-cols-2 gap-2">
             {QUICK_ACTIONS.map((action) => (
               <button
@@ -134,7 +134,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                 type="button"
                 disabled={isLoading}
                 onClick={() => handleQuickAction(action.type, action.label, action.prompt)}
-                className="text-left px-2 py-1.5 rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 disabled:opacity-50"
+                className="text-left px-2 py-1.5 rounded border border-gray-300 bg-white hover:bg-gray-100 text-xs text-gray-800 disabled:opacity-50"
               >
                 {action.label}
               </button>
@@ -143,11 +143,11 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
         </div>
 
         {revisionHistory.length > 0 && (
-          <div className="rounded-md border border-slate-700 bg-slate-900/40 p-2">
-            <div className="text-[11px] uppercase tracking-wide text-slate-400 mb-1">AI historie</div>
+          <div className="rounded-md border border-gray-200 bg-white p-2">
+            <div className="text-[11px] uppercase tracking-wide text-gray-500 mb-1">AI historie</div>
             <div className="space-y-1">
               {revisionHistory.map((item) => (
-                <div key={item.id} className="text-xs text-slate-300">
+                <div key={item.id} className="text-xs text-gray-700">
                   {new Date(item.createdAt).toLocaleTimeString()} - {item.label}
                 </div>
               ))}
@@ -159,7 +159,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
             key={message.id}
             className={`max-w-[92%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
               message.role === 'assistant'
-                ? 'bg-slate-800 text-slate-100 mr-auto border border-slate-700'
+                ? 'bg-white text-gray-900 mr-auto border border-gray-200'
                 : 'bg-emerald-600 text-white ml-auto'
             }`}
           >
@@ -167,31 +167,31 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
           </div>
         ))}
         {isLoading && (
-          <div className="max-w-[92%] rounded-lg px-3 py-2 text-sm bg-slate-800 border border-slate-700 text-slate-200 mr-auto flex items-center gap-2">
+          <div className="max-w-[92%] rounded-lg px-3 py-2 text-sm bg-white border border-gray-200 text-gray-700 mr-auto flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin" />
             Pracuju na úpravě dokumentu...
           </div>
         )}
       </div>
 
-      <div className="p-3 border-t border-slate-700/80 bg-[#111827]">
+      <div className="p-3 border-t border-gray-200 bg-white">
         {hasPendingChange && (
-          <div className="mb-3 rounded-md border border-emerald-700/50 bg-emerald-950/40 p-2">
+          <div className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 p-3">
             {scopeIndicator && (
-              <div className="text-[11px] text-emerald-300 mb-2">{scopeIndicator}</div>
+              <div className="text-[11px] text-emerald-700 mb-2">{scopeIndicator}</div>
             )}
-            <div className="text-xs text-emerald-300 mb-2">
+            <div className="text-xs font-medium text-emerald-800 mb-2">
               Návrh změn ({pendingDiffBlocks.length} bloků)
             </div>
             {qualityScore !== null && (
-              <div className="text-[11px] text-emerald-300 mb-2">
+              <div className="text-[11px] text-emerald-700 mb-2">
                 Kvalita sazby: {qualityScore}/100
                 {qualityIssues.length > 0 ? ` | issues: ${qualityIssues.join(', ')}` : ''}
               </div>
             )}
-            <div className="max-h-36 overflow-y-auto space-y-1 mb-2">
+            <div className="max-h-56 overflow-y-auto space-y-1 mb-2">
               {pendingDiffBlocks.map((block) => (
-                <label key={block.id} className="flex items-start gap-2 text-xs text-slate-200">
+                <label key={block.id} className="flex items-start gap-2 text-xs text-gray-800">
                   <input
                     type="checkbox"
                     checked={acceptedBlockIds.has(block.id)}
@@ -217,7 +217,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
               <button
                 type="button"
                 onClick={onDiscardPending}
-                className="px-2 py-1 rounded text-xs font-medium border border-slate-600 text-slate-200 hover:bg-slate-800"
+                className="px-2 py-1 rounded text-xs font-medium border border-gray-300 text-gray-700 hover:bg-gray-100"
               >
                 Zrušit návrh
               </button>
@@ -229,7 +229,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
             value={customPrompt}
             onChange={(e) => setCustomPrompt(e.target.value)}
             placeholder="Napiš pokyn pro sazbu nebo tvorbu textu..."
-            className="w-full p-3 pr-10 rounded-lg border border-slate-600 bg-slate-900 text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm min-h-[80px] resize-none"
+            className="w-full p-3 pr-10 rounded-lg border border-gray-300 bg-white text-gray-900 placeholder:text-gray-400 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-sm min-h-[80px] resize-none"
             disabled={isLoading}
           />
           <button
