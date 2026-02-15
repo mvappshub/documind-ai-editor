@@ -7,6 +7,9 @@ interface AIAssistantProps {
   onClose: () => void;
   onAction: (type: AIActionType, customPrompt?: string) => Promise<string>;
   isLoading: boolean;
+  hasPendingChange?: boolean;
+  onApplyPending?: () => void;
+  onDiscardPending?: () => void;
 }
 
 interface ChatMessage {
@@ -15,7 +18,15 @@ interface ChatMessage {
   text: string;
 }
 
-export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAction, isLoading }) => {
+export const AIAssistant: React.FC<AIAssistantProps> = ({
+  isOpen,
+  onClose,
+  onAction,
+  isLoading,
+  hasPendingChange = false,
+  onApplyPending,
+  onDiscardPending,
+}) => {
   const [customPrompt, setCustomPrompt] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
@@ -73,6 +84,24 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose, onAct
       </div>
 
       <div className="p-3 border-t border-slate-700/80 bg-[#111827]">
+        {hasPendingChange && (
+          <div className="mb-3 rounded-md border border-emerald-700/50 bg-emerald-950/40 p-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onApplyPending}
+              className="px-2 py-1 rounded text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700"
+            >
+              Aplikovat změny
+            </button>
+            <button
+              type="button"
+              onClick={onDiscardPending}
+              className="px-2 py-1 rounded text-xs font-medium border border-slate-600 text-slate-200 hover:bg-slate-800"
+            >
+              Zrušit návrh
+            </button>
+          </div>
+        )}
         <form onSubmit={handleCustomSubmit} className="relative">
           <textarea
             value={customPrompt}

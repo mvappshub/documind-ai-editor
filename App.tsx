@@ -4,6 +4,7 @@ import { AIAssistant } from './components/AIAssistant';
 import { generateAIContent } from './services/geminiService';
 import { markdownToHtml } from './utils/markdownToHtml';
 import { aiResponseToEditorHtml } from './utils/aiLayout';
+import { applyScopedPatch, enforceTypesetRules } from './utils/typesetEngine';
 import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
@@ -23,6 +24,7 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const [showPreflight, setShowPreflight] = useState<boolean>(false);
+  const [pendingAiHtml, setPendingAiHtml] = useState<string | null>(null);
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
     PreflightOptions,
@@ -126,6 +128,17 @@ const App: React.FC = () => {
     if (!previous) return;
     setContent(previous);
     setAiRevisionCount(aiHistoryRef.current.length);
+  };
+
+  const applyPendingAiChange = () => {
+    if (!pendingAiHtml) return;
+    pushAiRevision(content);
+    setContent(pendingAiHtml);
+    setPendingAiHtml(null);
+  };
+
+  const discardPendingAiChange = () => {
+    setPendingAiHtml(null);
   };
 
   useEffect(() => {
@@ -262,10 +275,16 @@ ${customPrompt || ''}`;
         (isDocumentEffectivelyEmpty(content) || isGenerateIntent(customPrompt));
 
       if (type === AIActionType.CUSTOM) {
-        const nextHtml = aiResponseToEditorHtml(
+        const rawHtml = aiResponseToEditorHtml(
           result,
           fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'
         );
+        const refinedHtml = enforceTypesetRules(
+          rawHtml,
+          fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument',
+          isGenerateMode ? 'generate' : 'edit'
+        );
+        const nextHtml = isGenerateMode ? refinedHtml : applyScopedPatch(content, refinedHtml, customPrompt);
         const validationError = validateAiOutput(
           content,
           nextHtml,
@@ -275,19 +294,21 @@ ${customPrompt || ''}`;
         if (validationError) {
           return `${validationError} Upřesni prosím zadání.`;
         }
-        pushAiRevision(content);
-        setContent(nextHtml);
-        return 'Hotovo, upravil jsem dokument podle zadání.';
+        setPendingAiHtml(nextHtml);
+        return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
       }
 
-      const nextHtml = aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument');
+      const nextHtml = enforceTypesetRules(
+        aiResponseToEditorHtml(result, fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument'),
+        fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument',
+        'edit'
+      );
       const validationError = validateAiOutput(content, nextHtml, undefined, 'edit');
       if (validationError) {
         return validationError;
       }
-      pushAiRevision(content);
-      setContent(nextHtml);
-      return 'Hotovo.';
+      setPendingAiHtml(nextHtml);
+      return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
 
     } catch (error) {
       alert("AI Error: " + (error as Error).message);
@@ -446,6 +467,9 @@ ${customPrompt || ''}`;
             onClose={() => setIsAIOpen(false)} 
             onAction={handleAIAction}
             isLoading={isLoading}
+            hasPendingChange={Boolean(pendingAiHtml)}
+            onApplyPending={applyPendingAiChange}
+            onDiscardPending={discardPendingAiChange}
           />
         </div>
       </main>

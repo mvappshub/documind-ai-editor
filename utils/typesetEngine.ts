@@ -1,0 +1,203 @@
+type TypesetMode = 'edit' | 'generate';
+
+const stopWords = new Set([
+  'a', 'i', 'o', 'u', 's', 'z', 'v', 'k', 'na', 'do', 'od', 'po', 'pro', 'se', 'si', 'je', 'jsou',
+  'aby', 'který', 'ktera', 'které', 'ktere', 'to', 'ten', 'ta', 'toho', 'tomu', 'mi', 'mne',
+  'uprav', 'prosím', 'napiš', 'napiš', 'text', 'dokument', 'udělej', 'upravit', 'formatuj',
+]);
+
+const normalizeText = (value: string): string =>
+  value
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+const extractKeywords = (prompt?: string): string[] => {
+  if (!prompt) return [];
+  const tokens = (prompt.toLowerCase().match(/[a-zá-ž0-9]+/gi) || [])
+    .map((token) => token.trim())
+    .filter((token) => token.length >= 4 && !stopWords.has(token));
+  return Array.from(new Set(tokens)).slice(0, 12);
+};
+
+const hasGlobalIntent = (prompt?: string): boolean =>
+  /(cel[ýy]\s+dokument|v[šs]echny|glob[aá]ln|kompletn[ěe]|celkov[ěe]|fin[aá]ln[ií]|preflight|sjedno[tť]|v[šs]ude)/i.test(
+    prompt || ''
+  );
+
+interface HtmlBlock {
+  html: string;
+  text: string;
+}
+
+const toBlocks = (html: string): HtmlBlock[] => {
+  const root = document.createElement('div');
+  root.innerHTML = html;
+
+  const blocks: HtmlBlock[] = [];
+  root.childNodes.forEach((node) => {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const el = node as HTMLElement;
+      blocks.push({
+        html: el.outerHTML,
+        text: normalizeText(el.textContent || ''),
+      });
+    } else if (node.nodeType === Node.TEXT_NODE) {
+      const text = normalizeText(node.textContent || '');
+      if (text) {
+        blocks.push({
+          html: `<p>${text}</p>`,
+          text,
+        });
+      }
+    }
+  });
+
+  return blocks;
+};
+
+const containsKeyword = (text: string, keywords: string[]): boolean =>
+  keywords.some((keyword) => text.includes(keyword));
+
+export const applyScopedPatch = (beforeHtml: string, candidateHtml: string, prompt?: string): string => {
+  if (!beforeHtml.trim()) return candidateHtml;
+  if (hasGlobalIntent(prompt)) return candidateHtml;
+
+  const keywords = extractKeywords(prompt);
+  if (keywords.length === 0) return candidateHtml;
+
+  const beforeBlocks = toBlocks(beforeHtml);
+  const candidateBlocks = toBlocks(candidateHtml);
+  if (beforeBlocks.length === 0 || candidateBlocks.length === 0) return candidateHtml;
+
+  const candidateRelevant = candidateBlocks.filter((block) => containsKeyword(block.text, keywords));
+  if (candidateRelevant.length === 0) {
+    return beforeHtml;
+  }
+
+  let replacementIndex = 0;
+  const merged = beforeBlocks.map((block) => {
+    if (!containsKeyword(block.text, keywords)) return block.html;
+    const replacement = candidateRelevant[Math.min(replacementIndex, candidateRelevant.length - 1)];
+    replacementIndex += 1;
+    return replacement.html;
+  });
+
+  return merged.join('\n');
+};
+
+const splitLongParagraph = (el: HTMLElement): HTMLElement[] => {
+  const text = normalizeText(el.textContent || '');
+  if (text.length < 480) return [el];
+
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  if (sentences.length < 3) return [el];
+
+  const chunks: string[] = [];
+  let current: string[] = [];
+
+  for (const sentence of sentences) {
+    current.push(sentence);
+    const currentLen = current.join(' ').length;
+    if (current.length >= 2 && currentLen >= 220) {
+      chunks.push(current.join(' '));
+      current = [];
+    }
+  }
+  if (current.length > 0) chunks.push(current.join(' '));
+
+  if (chunks.length < 2) return [el];
+
+  return chunks.map((chunk) => {
+    const p = document.createElement('p');
+    p.textContent = chunk;
+    return p;
+  });
+};
+
+const enforceHeadingRules = (root: HTMLElement, fallbackTitle: string) => {
+  const h1Nodes = Array.from(root.querySelectorAll('h1'));
+  if (h1Nodes.length === 0) {
+    const h1 = document.createElement('h1');
+    h1.textContent = fallbackTitle || 'Dokument';
+    root.prepend(h1);
+  } else if (h1Nodes.length > 1) {
+    h1Nodes.slice(1).forEach((node) => {
+      const h2 = document.createElement('h2');
+      h2.innerHTML = node.innerHTML;
+      node.replaceWith(h2);
+    });
+  }
+
+  let previousLevel = 1;
+  const headings = Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6'));
+  headings.forEach((heading) => {
+    const level = Number(heading.tagName.slice(1));
+    if (level > previousLevel + 1) {
+      const fixedLevel = previousLevel + 1;
+      const replacement = document.createElement(`h${fixedLevel}`);
+      replacement.innerHTML = heading.innerHTML;
+      heading.replaceWith(replacement);
+      previousLevel = fixedLevel;
+      return;
+    }
+    previousLevel = level;
+  });
+};
+
+const fixGluedWords = (root: HTMLElement) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const textNode = node as Text;
+    textNode.textContent = (textNode.textContent || '').replace(/([a-zá-ž])([A-ZÁ-Ž])/g, '$1 $2');
+    node = walker.nextNode();
+  }
+};
+
+export const enforceTypesetRules = (html: string, fallbackTitle: string, mode: TypesetMode): string => {
+  const root = document.createElement('div');
+  root.innerHTML = html;
+
+  enforceHeadingRules(root, fallbackTitle);
+  fixGluedWords(root);
+
+  const paragraphs = Array.from(root.querySelectorAll('p'));
+  paragraphs.forEach((p) => {
+    const parts = splitLongParagraph(p);
+    if (parts.length === 1) return;
+    let anchor: Element = p;
+    parts.forEach((part, index) => {
+      if (index === 0) {
+        anchor.replaceWith(part);
+        anchor = part;
+      } else {
+        anchor.insertAdjacentElement('afterend', part);
+        anchor = part;
+      }
+    });
+  });
+
+  if (mode === 'generate') {
+    const hasList = root.querySelector('ul,ol');
+    if (!hasList) {
+      const allParagraphs = Array.from(root.querySelectorAll('p'));
+      if (allParagraphs.length >= 5) {
+        const idx = Math.min(2, allParagraphs.length - 1);
+        const p = allParagraphs[idx];
+        const ul = document.createElement('ul');
+        const li = document.createElement('li');
+        li.textContent = p.textContent || '';
+        ul.append(li);
+        p.replaceWith(ul);
+      }
+    }
+  }
+
+  const cleaned = root.innerHTML.replace(/\n{3,}/g, '\n\n').trim();
+  return cleaned || `<h1>${fallbackTitle || 'Dokument'}</h1><p></p>`;
+};
