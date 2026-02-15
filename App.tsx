@@ -5,6 +5,7 @@ import { generateAIContent } from './services/geminiService';
 import { markdownToHtml } from './utils/markdownToHtml';
 import { aiResponseToEditorHtml } from './utils/aiLayout';
 import { applyScopedPatch, enforceTypesetRules } from './utils/typesetEngine';
+import { buildBlockDiff, mergeAcceptedBlocks, type BlockDiffItem } from './utils/proposalDiff';
 import { readDocxFile, readTextFile, saveAsHtml, saveAsTxt } from './utils/fileUtils';
 import { analyzePreflight, type PreflightIssue, type PreflightOptions } from './utils/preflight';
 import { suggestionForIssueType } from './utils/preflightSuggestions';
@@ -25,6 +26,9 @@ const App: React.FC = () => {
   const [showExportMenu, setShowExportMenu] = useState<boolean>(false);
   const [showPreflight, setShowPreflight] = useState<boolean>(false);
   const [pendingAiHtml, setPendingAiHtml] = useState<string | null>(null);
+  const [pendingBaseHtml, setPendingBaseHtml] = useState<string | null>(null);
+  const [pendingDiffBlocks, setPendingDiffBlocks] = useState<BlockDiffItem[]>([]);
+  const [acceptedBlockIds, setAcceptedBlockIds] = useState<Set<string>>(new Set());
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
     PreflightOptions,
@@ -131,14 +135,30 @@ const App: React.FC = () => {
   };
 
   const applyPendingAiChange = () => {
-    if (!pendingAiHtml) return;
+    if (!pendingAiHtml || !pendingBaseHtml) return;
+    const nextHtml = mergeAcceptedBlocks(pendingBaseHtml, pendingAiHtml, acceptedBlockIds);
     pushAiRevision(content);
-    setContent(pendingAiHtml);
+    setContent(nextHtml);
     setPendingAiHtml(null);
+    setPendingBaseHtml(null);
+    setPendingDiffBlocks([]);
+    setAcceptedBlockIds(new Set());
   };
 
   const discardPendingAiChange = () => {
     setPendingAiHtml(null);
+    setPendingBaseHtml(null);
+    setPendingDiffBlocks([]);
+    setAcceptedBlockIds(new Set());
+  };
+
+  const togglePendingBlock = (id: string) => {
+    setAcceptedBlockIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -313,7 +333,12 @@ ${customPrompt || ''}`;
         if (validationError) {
           return `${validationError} Upřesni prosím zadání.`;
         }
+        const diff = buildBlockDiff(content, nextHtml).filter((item) => item.changed);
+        const defaultAccepted = new Set(diff.map((item) => item.id));
+        setPendingBaseHtml(content);
         setPendingAiHtml(nextHtml);
+        setPendingDiffBlocks(diff);
+        setAcceptedBlockIds(defaultAccepted);
         return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
       }
 
@@ -326,7 +351,12 @@ ${customPrompt || ''}`;
       if (validationError) {
         return validationError;
       }
+      const diff = buildBlockDiff(content, nextHtml).filter((item) => item.changed);
+      const defaultAccepted = new Set(diff.map((item) => item.id));
+      setPendingBaseHtml(content);
       setPendingAiHtml(nextHtml);
+      setPendingDiffBlocks(diff);
+      setAcceptedBlockIds(defaultAccepted);
       return 'Mám připravený návrh změn. Potvrď Aplikovat změny nebo Zrušit návrh.';
 
     } catch (error) {
@@ -489,6 +519,9 @@ ${customPrompt || ''}`;
             hasPendingChange={Boolean(pendingAiHtml)}
             onApplyPending={applyPendingAiChange}
             onDiscardPending={discardPendingAiChange}
+            pendingDiffBlocks={pendingDiffBlocks}
+            acceptedBlockIds={acceptedBlockIds}
+            onTogglePendingBlock={togglePendingBlock}
           />
         </div>
       </main>

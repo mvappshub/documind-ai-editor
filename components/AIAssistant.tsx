@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, ArrowRight, Loader2 } from 'lucide-react';
 import { AIActionType } from '../types';
+import type { BlockDiffItem } from '../utils/proposalDiff';
 
 interface AIAssistantProps {
   isOpen: boolean;
@@ -10,6 +11,9 @@ interface AIAssistantProps {
   hasPendingChange?: boolean;
   onApplyPending?: () => void;
   onDiscardPending?: () => void;
+  pendingDiffBlocks?: BlockDiffItem[];
+  acceptedBlockIds?: Set<string>;
+  onTogglePendingBlock?: (id: string) => void;
 }
 
 interface ChatMessage {
@@ -26,6 +30,9 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   hasPendingChange = false,
   onApplyPending,
   onDiscardPending,
+  pendingDiffBlocks = [],
+  acceptedBlockIds = new Set(),
+  onTogglePendingBlock,
 }) => {
   const [customPrompt, setCustomPrompt] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -85,21 +92,43 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
 
       <div className="p-3 border-t border-slate-700/80 bg-[#111827]">
         {hasPendingChange && (
-          <div className="mb-3 rounded-md border border-emerald-700/50 bg-emerald-950/40 p-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onApplyPending}
-              className="px-2 py-1 rounded text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700"
-            >
-              Aplikovat změny
-            </button>
-            <button
-              type="button"
-              onClick={onDiscardPending}
-              className="px-2 py-1 rounded text-xs font-medium border border-slate-600 text-slate-200 hover:bg-slate-800"
-            >
-              Zrušit návrh
-            </button>
+          <div className="mb-3 rounded-md border border-emerald-700/50 bg-emerald-950/40 p-2">
+            <div className="text-xs text-emerald-300 mb-2">
+              Návrh změn ({pendingDiffBlocks.length} bloků)
+            </div>
+            <div className="max-h-36 overflow-y-auto space-y-1 mb-2">
+              {pendingDiffBlocks.map((block) => (
+                <label key={block.id} className="flex items-start gap-2 text-xs text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={acceptedBlockIds.has(block.id)}
+                    onChange={() => onTogglePendingBlock?.(block.id)}
+                    className="mt-0.5"
+                  />
+                  <span className="leading-relaxed">
+                    Blok {block.index + 1}:{' '}
+                    {(block.afterText || block.beforeText || '').slice(0, 92)}
+                    {(block.afterText || block.beforeText || '').length > 92 ? '...' : ''}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onApplyPending}
+                className="px-2 py-1 rounded text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700"
+              >
+                Aplikovat vybrané
+              </button>
+              <button
+                type="button"
+                onClick={onDiscardPending}
+                className="px-2 py-1 rounded text-xs font-medium border border-slate-600 text-slate-200 hover:bg-slate-800"
+              >
+                Zrušit návrh
+              </button>
+            </div>
           </div>
         )}
         <form onSubmit={handleCustomSubmit} className="relative">

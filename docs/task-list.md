@@ -18,8 +18,8 @@
 - [x] režim generate-from-scratch vs edit-existing
 - [x] scoped patching (cílené zásahy místo full rewrite v edit režimu)
 - [ ] víceúrovňové AI undo/redo s viditelnou historií revizí
-- [ ] vizuální diff náhledu změn (co přesně se změní)
-- [ ] per-block apply/reject (ne jen celý návrh)
+- [x] vizuální diff náhledu změn (co přesně se změní)
+- [x] per-block apply/reject (ne jen celý návrh)
 - [ ] automatická detekce intentu s vyšší přesností (klasifikátor místo regex)
 
 ## 3) typografická kvalita (rule engine)
