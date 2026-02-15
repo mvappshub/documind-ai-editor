@@ -301,30 +301,97 @@ const App: React.FC = () => {
     window.print();
   };
 
+  const createProposalFromHtml = (nextHtml: string, scopeText: string, okMessage: string): string => {
+    if (nextHtml.trim() === content.trim()) {
+      return 'Bez změny: dokument už odpovídá požadovaným sazbovým pravidlům.';
+    }
+    const quality = assessTypesetQuality(content, nextHtml, undefined, 'edit');
+    const diff = buildBlockDiff(content, nextHtml).filter((item) => item.changed);
+    const defaultAccepted = new Set(diff.map((item) => item.id));
+    setPendingBaseHtml(content);
+    setPendingAiHtml(nextHtml);
+    setPendingDiffBlocks(diff);
+    setAcceptedBlockIds(defaultAccepted);
+    setProposalScopeIndicator(scopeText);
+    setProposalQualityScore(quality.score);
+    setProposalQualityIssues(quality.issues);
+    setWorkflowStatus('proposal');
+    return okMessage;
+  };
+
+  const applyLocalQuickAction = (type: AIActionType): string => {
+    const title = fileName.replace(/\.(docx|doc|txt)$/i, '') || 'Dokument';
+
+    if (type === AIActionType.SMART_TYPESET) {
+      const nextHtml = enforceTypesetRules(content, title, 'edit');
+      return createProposalFromHtml(
+        nextHtml,
+        'Lokální sazba: struktura + konzistence (bez AI přepisu obsahu).',
+        'Lokální sazební návrh připraven. Potvrď Aplikovat změny nebo Zrušit návrh.'
+      );
+    }
+
+    if (type === AIActionType.SUMMARIZE) {
+      const nextHtml = enforceTypesetRules(content, title, 'edit');
+      return createProposalFromHtml(
+        nextHtml,
+        'Lokální sazba: rozdělení dlouhých odstavců (bez zkracování textu).',
+        'Návrh rozdělení odstavců je připraven.'
+      );
+    }
+
+    if (type === AIActionType.CZECH_TYPESET) {
+      const nextHtml = enforceTypesetRules(content, title, 'edit');
+      return createProposalFromHtml(
+        nextHtml,
+        'Lokální sazba: tabulky/seznamy a česká mikrotypografie.',
+        'Návrh sazebních úprav tabulek/seznamů je připraven.'
+      );
+    }
+
+    if (type === AIActionType.FIX_GRAMMAR) {
+      const targetIssues = preflightIssues.filter(
+        (issue) => issue.type === 'widow' || issue.type === 'orphan' || issue.type === 'heading_at_page_end'
+      );
+      if (targetIssues.length === 0) {
+        return 'Bez změny: žádné widow/orphan/heading-end problémy nejsou detekované.';
+      }
+      let nextHtml = content;
+      targetIssues.forEach((issue) => {
+        if (issue.type === 'heading_at_page_end') {
+          nextHtml = applyHeadingPageEndFix(nextHtml, issue.excerpt);
+        } else {
+          nextHtml = applyWidowOrphanFix(nextHtml, issue.excerpt);
+        }
+      });
+      return createProposalFromHtml(
+        nextHtml,
+        'Lokální sazba: oprava vdov/sirotků a osamocených nadpisů.',
+        'Návrh preflight oprav je připraven.'
+      );
+    }
+
+    if (type === AIActionType.REWRITE_PROFESSIONAL) {
+      const nextHtml = enforceTypesetRules(content, title, 'edit');
+      return createProposalFromHtml(
+        nextHtml,
+        'Lokální sazba: vyvážení stránek a návaznosti bloků.',
+        'Návrh vyvážení stránky je připraven.'
+      );
+    }
+
+    return 'Neznámá rychlá akce.';
+  };
+
   const handleAIAction = async (type: AIActionType, customPrompt?: string): Promise<string> => {
+    if (type !== AIActionType.CUSTOM) {
+      return applyLocalQuickAction(type);
+    }
+
     setIsLoading(true);
     let prompt = '';
     
     switch (type) {
-      case AIActionType.SMART_TYPESET:
-        prompt = PROMPTS.SMART_TYPESET;
-        break;
-      case AIActionType.FIX_GRAMMAR:
-        prompt = PROMPTS.FIX_GRAMMAR;
-        break;
-      case AIActionType.SUMMARIZE:
-        prompt = PROMPTS.SUMMARIZE;
-        break;
-      case AIActionType.REWRITE_PROFESSIONAL:
-        prompt = PROMPTS.REWRITE_PROFESSIONAL;
-        break;
-      case AIActionType.CZECH_TYPESET:
-        prompt = `Uprav text pro českou sazbu na A4.
-Dodržuj pravidla: jasná hierarchie nadpisů, odstavce 3-6 vět, konzistentní seznamy,
-žádné osamocené nadpisy na konci stránky, logické členění kapitol.
-Vrať pouze čisté sémantické HTML bez inline stylů.
-Použij jen: h1, h2, h3, p, ul, ol, li, blockquote, table, thead, tbody, tr, th, td.`;
-        break;
       case AIActionType.CUSTOM:
         const intentMode = classifyIntentMode(customPrompt, { isDocumentEmpty: isDocumentEffectivelyEmpty(content) });
         prompt = `${PROMPTS.CHAT_ASSISTANT}

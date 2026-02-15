@@ -12,6 +12,9 @@ const normalizeText = (value: string): string =>
     .trim()
     .toLowerCase();
 
+const normalizeWhitespace = (value: string): string =>
+  value.replace(/\s+/g, ' ').trim();
+
 const extractKeywords = (prompt?: string): string[] => {
   if (!prompt) return [];
   const tokens = (prompt.toLowerCase().match(/[a-zá-ž0-9]+/gi) || [])
@@ -87,7 +90,7 @@ export const applyScopedPatch = (beforeHtml: string, candidateHtml: string, prom
 };
 
 const splitLongParagraph = (el: HTMLElement): HTMLElement[] => {
-  const text = normalizeText(el.textContent || '');
+  const text = normalizeWhitespace(el.textContent || '');
   if (text.length < 480) return [el];
 
   const sentences = text

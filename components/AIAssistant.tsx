@@ -32,11 +32,11 @@ interface ChatMessage {
 }
 
 const QUICK_ACTIONS: Array<{ type: AIActionType; label: string }> = [
-  { type: AIActionType.SMART_TYPESET, label: 'Sjednotit strukturu' },
-  { type: AIActionType.FIX_GRAMMAR, label: 'Jazyková čistota' },
-  { type: AIActionType.CZECH_TYPESET, label: 'Česká sazba A4' },
-  { type: AIActionType.SUMMARIZE, label: 'Zkrátit odstavce' },
-  { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Final polish' },
+  { type: AIActionType.SMART_TYPESET, label: 'Sjednotit sazbu' },
+  { type: AIActionType.SUMMARIZE, label: 'Rozdělit odstavce' },
+  { type: AIActionType.CZECH_TYPESET, label: 'Tabulky z dat' },
+  { type: AIActionType.FIX_GRAMMAR, label: 'Vdovy a sirotci' },
+  { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Vyvážit stránku' },
 ];
 
 export const AIAssistant: React.FC<AIAssistantProps> = ({

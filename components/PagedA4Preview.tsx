@@ -85,7 +85,22 @@ const htmlBlocksFrom = (html: string): LayoutBlock[] => {
   });
 
   return blocks.length
-    ? blocks
+    ? (() => {
+        for (let i = 0; i < blocks.length - 1; i += 1) {
+          const current = blocks[i];
+          const next = blocks[i + 1];
+          const currentTag = current.html.match(/^<([a-z0-9]+)/i)?.[1]?.toLowerCase() || '';
+          // Keep intro paragraph/caption attached to a following table/list block for better page logic.
+          if (
+            (current.kind === 'paragraph' || current.kind === 'caption') &&
+            ['table', 'list', 'blockquote', 'pre'].includes(next.kind) &&
+            currentTag === 'p'
+          ) {
+            current.keepWithNext = true;
+          }
+        }
+        return blocks;
+      })()
     : [{
         html: '<p></p>',
         kind: 'paragraph',
@@ -196,13 +211,19 @@ const paginateHtml = (html: string): string[] => {
       continue;
     }
 
-    const next = queue[0];
     const blockHeight = measureBlockHeight(block.html);
     const effectiveKeepTogether = block.keepTogether && blockHeight <= contentHeightPx * 0.92;
-    const bundleHeight =
-      block.keepWithNext && next
-        ? blockHeight + measureBlockHeight(next.html)
-        : blockHeight;
+    let bundleHeight = blockHeight;
+    if (block.keepWithNext) {
+      let lookahead = 0;
+      let chainBlock: LayoutBlock = block;
+      while (chainBlock.keepWithNext && queue[lookahead]) {
+        const linked = queue[lookahead];
+        bundleHeight += measureBlockHeight(linked.html);
+        chainBlock = linked;
+        lookahead += 1;
+      }
+    }
 
     if (page.childElementCount > 0 && page.scrollHeight + bundleHeight > contentHeightPx) {
       pushPage();

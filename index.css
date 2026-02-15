@@ -110,6 +110,26 @@
   margin: 0 0 0.3em;
 }
 
+.a4-sheet-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.4em 0 1em;
+  font-size: 0.95rem;
+}
+
+.a4-sheet-body th,
+.a4-sheet-body td {
+  border: 1px solid #cbd5e1;
+  padding: 0.35em 0.5em;
+  vertical-align: top;
+}
+
+.a4-sheet-body th {
+  background: #f8fafc;
+  font-weight: 700;
+  text-align: left;
+}
+
 .a4-sheet-body .layout-keep-with-next {
   break-after: avoid-page;
   page-break-after: avoid;
