@@ -72,16 +72,29 @@
 .a4-sheet-body h6 {
   color: #0f172a;
   font-weight: 700;
-  line-height: 1.25;
-  margin: 0 0 0.5em;
+  line-height: 1.22;
+  margin: 0 0 0.42em;
 }
 
-.a4-sheet-body h1 { font-size: 2rem; }
-.a4-sheet-body h2 { font-size: 1.5rem; }
-.a4-sheet-body h3 { font-size: 1.25rem; }
-.a4-sheet-body h4 { font-size: 1.125rem; }
-.a4-sheet-body h5 { font-size: 1rem; }
-.a4-sheet-body h6 { font-size: 0.9375rem; }
+.a4-sheet-body h1 {
+  font-size: 1.75rem;
+  margin-top: 0.15em;
+  margin-bottom: 0.5em;
+}
+
+.a4-sheet-body h2 {
+  font-size: 1.375rem;
+  margin-top: 0.75em;
+}
+
+.a4-sheet-body h3 {
+  font-size: 1.125rem;
+  margin-top: 0.65em;
+}
+
+.a4-sheet-body h4 { font-size: 1rem; margin-top: 0.55em; }
+.a4-sheet-body h5 { font-size: 0.9375rem; margin-top: 0.5em; }
+.a4-sheet-body h6 { font-size: 0.875rem; margin-top: 0.45em; letter-spacing: 0.01em; }
 
 .a4-sheet-body p {
   margin: 0 0 0.85em;
