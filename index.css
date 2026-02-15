@@ -1,5 +1,101 @@
 @import "tailwindcss";
 
+:root {
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 8px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.08), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
+  --shadow-paper: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px -4px rgba(0, 0, 0, 0.05);
+}
+
+html,
+body,
+#root {
+  font-family: "Inter Variable", "Inter", system-ui, sans-serif;
+}
+
+code,
+pre,
+.a4-sheet-meta {
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  transition: all 0.15s ease;
+}
+
+::selection {
+  background: rgba(5, 150, 105, 0.15);
+  color: inherit;
+}
+
+*:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-header {
+  height: 52px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #f0f0f0;
+  box-shadow: var(--shadow-xs);
+}
+
+.header-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4b5563;
+  background: transparent;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-btn:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.header-btn-primary {
+  background: #059669;
+  color: #fff;
+  border: none;
+}
+
+.header-btn-primary:hover {
+  background: #047857;
+}
+
 .paged-preview {
   width: 100%;
   display: flex;
@@ -13,7 +109,7 @@
   width: 210mm;
   min-height: 297mm;
   background: #fff;
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-paper);
   border-radius: 4px;
   position: relative;
   display: flex;
@@ -50,16 +146,14 @@
   font-weight: 600;
 }
 
-.a4-sheet-meta {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
 .a4-sheet-body {
   width: 160mm;
   min-height: 247mm;
   margin: 0 auto;
   padding: 0 !important;
-  font-size: 16px;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 1.6;
   color: #111827;
 }
@@ -71,24 +165,32 @@
 .a4-sheet-body h5,
 .a4-sheet-body h6 {
   color: #0f172a;
-  font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.3;
   margin: 0 0 0.42em;
 }
 
 .a4-sheet-body h1 {
-  font-size: 1.75rem;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   margin-top: 0.15em;
   margin-bottom: 0.5em;
 }
 
 .a4-sheet-body h2 {
-  font-size: 1.375rem;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
   margin-top: 0.75em;
 }
 
 .a4-sheet-body h3 {
-  font-size: 1.125rem;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
   margin-top: 0.65em;
 }
 
@@ -108,6 +210,76 @@
 
 .a4-sheet-body li {
   margin: 0 0 0.3em;
+}
+
+.toolbar-btn:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.toolbar-btn.active {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.ai-panel-shell {
+  transition: width 0.2s ease;
+}
+
+.ai-assistant-panel {
+  box-shadow: var(--shadow-sm);
+}
+
+.chat-msg {
+  animation: fadeIn 0.15s ease;
+}
+
+.msg-user {
+  border-radius: 12px 12px 4px 12px;
+}
+
+.msg-assistant {
+  border-radius: 12px 12px 12px 4px;
+}
+
+.thinking-dots span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9ca3af;
+  margin: 0 2px;
+  animation: pulse 1.2s infinite;
+}
+
+.thinking-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.thinking-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes pulse {
+  0%, 60%, 100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .a4-sheet-body table {

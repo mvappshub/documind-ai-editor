@@ -538,7 +538,7 @@ ${customPrompt || ''}`;
     <div className="min-h-screen flex flex-col bg-gray-100">
       {/* Top Header */}
       {!isCaptureMode && (
-        <header className="no-print bg-white border-b border-gray-200 h-14 px-3 flex items-center justify-between sticky top-0 z-20 shadow-sm print:hidden">
+        <header className="no-print app-header flex items-center justify-between sticky top-0 z-20 print:hidden">
         <div className="flex items-center gap-4">
           <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center text-white">
             <FileText className="w-6 h-6" />
@@ -566,7 +566,7 @@ ${customPrompt || ''}`;
           
           <button 
             onClick={handlePrint}
-            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+            className="header-btn border border-gray-300"
             title="Print Document"
           >
             <Printer className="w-4 h-4" />
@@ -575,7 +575,7 @@ ${customPrompt || ''}`;
 
           <button 
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+            className="header-btn border border-gray-300"
           >
             <FileUp className="w-4 h-4" />
             <span className="hidden sm:inline">Import</span>
@@ -584,7 +584,7 @@ ${customPrompt || ''}`;
           <button
             onClick={handleUndoAiRevision}
             disabled={undoStack.length === 0}
-            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="header-btn border border-gray-300 disabled:opacity-40 disabled:cursor-not-allowed"
             title="Vrátit poslední AI úpravu"
           >
             <Undo2 className="w-4 h-4" />
@@ -594,7 +594,7 @@ ${customPrompt || ''}`;
           <button
             onClick={handleRedoAiRevision}
             disabled={redoStack.length === 0}
-            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="header-btn border border-gray-300 disabled:opacity-40 disabled:cursor-not-allowed"
             title="Vrátit zpět undo AI úpravu"
           >
             <Redo2 className="w-4 h-4" />
@@ -608,7 +608,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('formatBlock', 'p')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white shrink-0"
             >
               Odstavec
             </button>
@@ -616,7 +616,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('formatBlock', 'h1')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white shrink-0"
             >
               H1
             </button>
@@ -624,7 +624,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('formatBlock', 'h2')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white shrink-0"
             >
               H2
             </button>
@@ -632,7 +632,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('formatBlock', 'h3')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white shrink-0"
             >
               H3
             </button>
@@ -641,7 +641,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('bold')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 font-semibold shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white font-semibold shrink-0"
             >
               B
             </button>
@@ -649,7 +649,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('italic')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 italic shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white italic shrink-0"
             >
               I
             </button>
@@ -657,7 +657,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('underline')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 underline shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white underline shrink-0"
             >
               U
             </button>
@@ -666,7 +666,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('insertUnorderedList')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white shrink-0"
             >
               Odrážky
             </button>
@@ -674,7 +674,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('insertOrderedList')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white shrink-0"
             >
               Číslování
             </button>
@@ -682,7 +682,7 @@ ${customPrompt || ''}`;
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => issueEditorCommand('removeFormat')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              className="toolbar-btn px-2 py-1 text-xs rounded-md border border-gray-300 bg-white shrink-0"
             >
               Vyčistit
             </button>
@@ -691,7 +691,7 @@ ${customPrompt || ''}`;
           <div className="relative">
             <button 
               onClick={() => setShowExportMenu(!showExportMenu)}
-              className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+              className="header-btn border border-gray-300"
             >
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">Export</span>
@@ -699,7 +699,7 @@ ${customPrompt || ''}`;
             </button>
             
             {showExportMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 py-1 z-30">
+              <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl border border-gray-200 py-1 z-30 shadow-[var(--shadow-lg)]">
                 <button 
                   onClick={() => { saveAsHtml(content, fileName); setShowExportMenu(false); }}
                   className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -733,10 +733,10 @@ ${customPrompt || ''}`;
 
           <button 
             onClick={() => setIsAIOpen(!isAIOpen)}
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+            className={`header-btn ${
               isAIOpen 
-                ? 'bg-emerald-100 text-emerald-700 border border-emerald-200' 
-                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                ? 'header-btn-primary' 
+                : 'border border-gray-300'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -745,7 +745,7 @@ ${customPrompt || ''}`;
 
           <button
             onClick={() => setShowPreflight((prev) => !prev)}
-            className={`no-print flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-md border transition-colors ${
+            className={`no-print header-btn border ${
               preflightIssues.length
                 ? 'bg-amber-50 text-amber-700 border-amber-200'
                 : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -785,7 +785,7 @@ ${customPrompt || ''}`;
 
         {/* AI Command Panel */}
         <div
-          className={`no-print print:hidden fixed right-0 top-14 bottom-0 z-30 ${
+          className={`ai-panel-shell no-print print:hidden fixed right-0 top-[52px] bottom-0 z-30 ${
             isCaptureMode || !isAIOpen ? 'hidden' : ''
           }`}
           style={{ width: `${aiPanelWidth}px` }}

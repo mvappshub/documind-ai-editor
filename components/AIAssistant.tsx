@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, ArrowRight, Loader2 } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
 import { AIActionType } from '../types';
 import type { BlockDiffItem } from '../utils/proposalDiff';
 interface RevisionItem {
@@ -116,7 +116,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   };
 
   return (
-    <aside className="h-full w-full bg-white text-gray-900 border-l border-gray-200 flex flex-col shadow-sm">
+    <aside className="ai-assistant-panel h-full w-full bg-white text-gray-900 border-l border-gray-200 flex flex-col">
       <div className="h-12 px-3 border-b border-gray-200 flex items-center justify-between bg-white">
         <div className="text-sm font-semibold text-gray-900">AI Assistant</div>
         <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full text-gray-500">
@@ -159,17 +159,19 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
             key={message.id}
             className={`max-w-[92%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
               message.role === 'assistant'
-                ? 'bg-white text-gray-900 mr-auto border border-gray-200'
-                : 'bg-emerald-600 text-white ml-auto'
+                ? 'chat-msg msg-assistant bg-white text-gray-900 mr-auto border border-gray-200'
+                : 'chat-msg msg-user bg-emerald-600 text-white ml-auto'
             }`}
           >
             {message.text}
           </div>
         ))}
         {isLoading && (
-          <div className="max-w-[92%] rounded-lg px-3 py-2 text-sm bg-white border border-gray-200 text-gray-700 mr-auto flex items-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Pracuju na úpravě dokumentu...
+          <div className="chat-msg msg-assistant max-w-[92%] rounded-lg px-3 py-2 text-sm bg-white border border-gray-200 text-gray-700 mr-auto flex items-center gap-2">
+            <span className="thinking-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+            Pracuju na úpravě dokumentu
           </div>
         )}
       </div>
