@@ -31,6 +31,14 @@ interface ChatMessage {
   text: string;
 }
 
+const QUICK_ACTIONS: Array<{ type: AIActionType; label: string }> = [
+  { type: AIActionType.SMART_TYPESET, label: 'Sjednotit strukturu' },
+  { type: AIActionType.FIX_GRAMMAR, label: 'Jazyková čistota' },
+  { type: AIActionType.CZECH_TYPESET, label: 'Česká sazba A4' },
+  { type: AIActionType.SUMMARIZE, label: 'Zkrátit odstavce' },
+  { type: AIActionType.REWRITE_PROFESSIONAL, label: 'Final polish' },
+];
+
 export const AIAssistant: React.FC<AIAssistantProps> = ({
   isOpen,
   onClose,
@@ -65,7 +73,34 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
     setMessages((prev) => [...prev, userMessage]);
     setCustomPrompt('');
 
-    const assistantReply = await onAction(AIActionType.CUSTOM, prompt);
+    let assistantReply = '';
+    try {
+      assistantReply = await onAction(AIActionType.CUSTOM, prompt);
+    } catch (error) {
+      assistantReply = `Chyba AI: ${(error as Error).message}`;
+    }
+    const assistantMessage: ChatMessage = {
+      id: `a-${Date.now()}`,
+      role: 'assistant',
+      text: assistantReply,
+    };
+    setMessages((prev) => [...prev, assistantMessage]);
+  };
+
+  const handleQuickAction = async (type: AIActionType, label: string) => {
+    const userMessage: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      text: `Spusť akci: ${label}`,
+    };
+    setMessages((prev) => [...prev, userMessage]);
+
+    let assistantReply = '';
+    try {
+      assistantReply = await onAction(type);
+    } catch (error) {
+      assistantReply = `Chyba AI: ${(error as Error).message}`;
+    }
     const assistantMessage: ChatMessage = {
       id: `a-${Date.now()}`,
       role: 'assistant',
@@ -76,13 +111,31 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
 
   return (
     <aside className="h-full w-full bg-[#0f172a] text-slate-100 border-l border-slate-700/80 flex flex-col shadow-sm">
-      <div className="h-12 px-3 border-b border-slate-700/80 flex items-center justify-end bg-[#111827]">
+      <div className="h-12 px-3 border-b border-slate-700/80 flex items-center justify-between bg-[#111827]">
+        <div className="text-sm font-semibold text-emerald-300">AI Assistant</div>
         <button onClick={onClose} className="p-1 hover:bg-slate-700 rounded-full text-slate-300">
           <X className="w-5 h-5" />
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-[#0f172a]">
+        <div className="rounded-md border border-slate-700 bg-slate-900/40 p-2">
+          <div className="text-[11px] uppercase tracking-wide text-slate-400 mb-2">Rychlé akce</div>
+          <div className="grid grid-cols-2 gap-2">
+            {QUICK_ACTIONS.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                disabled={isLoading}
+                onClick={() => handleQuickAction(action.type, action.label)}
+                className="text-left px-2 py-1.5 rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 disabled:opacity-50"
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {revisionHistory.length > 0 && (
           <div className="rounded-md border border-slate-700 bg-slate-900/40 p-2">
             <div className="text-[11px] uppercase tracking-wide text-slate-400 mb-1">AI historie</div>

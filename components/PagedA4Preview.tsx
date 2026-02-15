@@ -242,6 +242,7 @@ const paginateHtml = (html: string): string[] => {
 export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, policy, editable = false, onChangeHtml }) => {
   const [pages, setPages] = useState<string[]>(['<p></p>']);
   const rootRef = useRef<HTMLDivElement>(null);
+  const activeBodyRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -258,6 +259,32 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
       .filter(Boolean)
       .join('\n');
     onChangeHtml(joined || '<p></p>');
+  };
+
+  const canFormatSelection = (): boolean => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return false;
+    const anchorNode = selection.anchorNode;
+    if (!anchorNode || !rootRef.current) return false;
+    const element = anchorNode.nodeType === Node.ELEMENT_NODE
+      ? (anchorNode as HTMLElement)
+      : (anchorNode.parentElement as HTMLElement | null);
+    if (!element) return false;
+    const body = element.closest('.a4-sheet-body') as HTMLElement | null;
+    if (!body || !rootRef.current.contains(body)) return false;
+    activeBodyRef.current = body;
+    return true;
+  };
+
+  const runCommand = (command: string, value?: string) => {
+    if (!editable) return;
+    if (!canFormatSelection()) return;
+    document.execCommand(command, false, value);
+    emitJoinedHtml();
+  };
+
+  const onEditorFocus = (event: React.FocusEvent<HTMLElement>) => {
+    activeBodyRef.current = event.currentTarget;
   };
 
   const toRoman = (num: number): string => {
@@ -302,6 +329,94 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
 
   return (
     <div className="paged-preview print:paged-print" ref={rootRef}>
+      {editable && (
+        <div className="no-print sticky top-8 z-10 mx-auto mb-3 w-[min(100%,_900px)] rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('formatBlock', 'P')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
+            >
+              Odstavec
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('formatBlock', 'H1')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
+            >
+              H1
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('formatBlock', 'H2')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
+            >
+              H2
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('formatBlock', 'H3')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
+            >
+              H3
+            </button>
+            <span className="mx-1 h-5 w-px bg-gray-300" />
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('bold')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 font-semibold"
+            >
+              B
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('italic')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 italic"
+            >
+              I
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('underline')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 underline"
+            >
+              U
+            </button>
+            <span className="mx-1 h-5 w-px bg-gray-300" />
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('insertUnorderedList')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
+            >
+              Odrážky
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('insertOrderedList')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
+            >
+              Číslování
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => runCommand('removeFormat')}
+              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
+            >
+              Vyčistit
+            </button>
+          </div>
+        </div>
+      )}
       {pages.map((pageHtml, index) => (
         (() => {
           const isFirstPage = index === 0;
@@ -332,6 +447,7 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
                 contentEditable={editable}
                 suppressContentEditableWarning={editable}
                 onBlur={editable ? emitJoinedHtml : undefined}
+                onFocus={editable ? onEditorFocus : undefined}
               />
 
               {showFooter ? (
