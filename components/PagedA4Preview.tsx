@@ -258,7 +258,15 @@ const paginateHtml = (html: string): string[] => {
   pushPage();
   document.body.removeChild(measureRoot);
 
-  return pages;
+  const cleaned = pages.filter((markup) => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = markup;
+    const text = (tmp.textContent || '').replace(/\u00a0/g, ' ').trim();
+    const hasStructuredContent = Boolean(tmp.querySelector('table,ul,ol,blockquote,pre,img,hr'));
+    return text.length > 0 || hasStructuredContent;
+  });
+
+  return cleaned.length ? cleaned : ['<p></p>'];
 };
 
 export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({

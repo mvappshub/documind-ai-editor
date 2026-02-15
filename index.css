@@ -451,11 +451,13 @@ textarea {
   }
 
   .paged-preview {
+    display: block !important;
     gap: 0 !important;
     padding: 0 !important;
   }
 
   .a4-sheet {
+    display: block !important;
     box-shadow: none !important;
     border-radius: 0 !important;
     break-after: page;
