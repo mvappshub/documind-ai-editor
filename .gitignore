@@ -24,5 +24,6 @@ dist-ssr
 *.sw?
 .snapshots/parity/
 .snapshots/preflight/
+.snapshots/e2e/
 .env
 .env.local
