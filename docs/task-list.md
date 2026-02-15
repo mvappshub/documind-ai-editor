@@ -44,7 +44,7 @@
 ## 5) UX polish (minimal, practical)
 - [x] odstranění zbytečných labelů v patičce stránky
 - [x] zrušení výchozího ukázkového textu v dokumentu
-- [ ] klávesové zkratky pro apply/reject návrhu
+- [x] klávesové zkratky pro apply/reject návrhu
 - [ ] přehledný stavový řádek: draft / návrh připraven / aplikováno
 - [ ] explicitní indikátor “AI mění jen relevantní část” u edit režimu
 

@@ -180,6 +180,25 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!pendingAiHtml) return;
+
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        applyPendingAiChange();
+      }
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        discardPendingAiChange();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingAiHtml]);
+
+  useEffect(() => {
     const timeout = window.setTimeout(() => {
       const editorEl = document.querySelector('.a4-sheet-body') as HTMLElement | null;
       if (!editorEl) {
