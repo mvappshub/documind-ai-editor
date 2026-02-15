@@ -46,13 +46,14 @@ test('enforceTypesetRules repairs heading hierarchy and split long paragraphs', 
   const raw = `<h2>Špatný začátek</h2><h4>Skok v hierarchii</h4><p>${longText}</p>`;
   const refined = enforceTypesetRules(raw, 'Test dokument', 'generate');
 
-  assert.match(refined, /<h1>Test dokument<\/h1>/);
+  assert.match(refined, /<h1[^>]*>Test dokument<\/h1>/);
   assert.ok(!/<h4>/.test(refined), 'h4 should be normalized to continuous hierarchy');
 
   const root = document.createElement('div');
   root.innerHTML = refined;
   const paragraphs = root.querySelectorAll('p');
   assert.ok(paragraphs.length >= 2, 'long paragraph should be split into multiple paragraphs');
+  assert.ok(root.querySelector('h1')?.classList.contains('layout-keep-with-next'));
 });
 
 test('enforceTypesetRules fixes glued words', () => {

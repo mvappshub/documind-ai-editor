@@ -281,6 +281,7 @@ const enforceHeadingRules = (root: HTMLElement, fallbackTitle: string) => {
       return;
     }
     previousLevel = level;
+    heading.classList.add('layout-keep-with-next');
   });
 };
 
