@@ -8,6 +8,7 @@ interface PagedA4PreviewProps {
   policy: PagedLayoutPolicy;
   editable?: boolean;
   onChangeHtml?: (html: string) => void;
+  toolbarCommand?: { id: number; command: string; value?: string } | null;
 }
 
 const MM_TO_PX = 96 / 25.4;
@@ -239,10 +240,18 @@ const paginateHtml = (html: string): string[] => {
   return pages;
 };
 
-export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, policy, editable = false, onChangeHtml }) => {
+export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({
+  html,
+  title,
+  policy,
+  editable = false,
+  onChangeHtml,
+  toolbarCommand = null,
+}) => {
   const [pages, setPages] = useState<string[]>(['<p></p>']);
   const rootRef = useRef<HTMLDivElement>(null);
   const activeBodyRef = useRef<HTMLElement | null>(null);
+  const savedRangeRef = useRef<Range | null>(null);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -250,6 +259,18 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
     }, 120);
     return () => window.clearTimeout(id);
   }, [html]);
+
+  useEffect(() => {
+    if (!editable) return;
+    const onSelectionChange = () => snapshotSelection();
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => document.removeEventListener('selectionchange', onSelectionChange);
+  }, [editable]);
+
+  useEffect(() => {
+    if (!toolbarCommand) return;
+    runCommand(toolbarCommand.command, toolbarCommand.value);
+  }, [toolbarCommand?.id]);
 
   const emitJoinedHtml = () => {
     if (!editable || !onChangeHtml || !rootRef.current) return;
@@ -276,10 +297,37 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
     return true;
   };
 
+  const restoreSavedSelection = (): boolean => {
+    const selection = window.getSelection();
+    if (!selection) return false;
+    if (savedRangeRef.current) {
+      selection.removeAllRanges();
+      selection.addRange(savedRangeRef.current);
+      return true;
+    }
+    return canFormatSelection();
+  };
+
+  const snapshotSelection = () => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    const anchorNode = range.startContainer;
+    const element = anchorNode.nodeType === Node.ELEMENT_NODE
+      ? (anchorNode as HTMLElement)
+      : (anchorNode.parentElement as HTMLElement | null);
+    if (!element || !rootRef.current) return;
+    const body = element.closest('.a4-sheet-body') as HTMLElement | null;
+    if (!body || !rootRef.current.contains(body)) return;
+    activeBodyRef.current = body;
+    savedRangeRef.current = range.cloneRange();
+  };
+
   const runCommand = (command: string, value?: string) => {
     if (!editable) return;
-    if (!canFormatSelection()) return;
+    if (!restoreSavedSelection()) return;
     document.execCommand(command, false, value);
+    snapshotSelection();
     emitJoinedHtml();
   };
 
@@ -329,94 +377,6 @@ export const PagedA4Preview: React.FC<PagedA4PreviewProps> = ({ html, title, pol
 
   return (
     <div className="paged-preview print:paged-print" ref={rootRef}>
-      {editable && (
-        <div className="no-print sticky top-8 z-10 mx-auto mb-3 w-[min(100%,_900px)] rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('formatBlock', 'P')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
-            >
-              Odstavec
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('formatBlock', 'H1')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
-            >
-              H1
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('formatBlock', 'H2')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
-            >
-              H2
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('formatBlock', 'H3')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
-            >
-              H3
-            </button>
-            <span className="mx-1 h-5 w-px bg-gray-300" />
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('bold')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 font-semibold"
-            >
-              B
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('italic')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 italic"
-            >
-              I
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('underline')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 underline"
-            >
-              U
-            </button>
-            <span className="mx-1 h-5 w-px bg-gray-300" />
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('insertUnorderedList')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
-            >
-              Odrážky
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('insertOrderedList')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
-            >
-              Číslování
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => runCommand('removeFormat')}
-              className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50"
-            >
-              Vyčistit
-            </button>
-          </div>
-        </div>
-      )}
       {pages.map((pageHtml, index) => (
         (() => {
           const isFirstPage = index === 0;

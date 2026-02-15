@@ -24,6 +24,12 @@ interface AiRevision {
   createdAt: number;
 }
 
+interface EditorToolbarCommand {
+  id: number;
+  command: string;
+  value?: string;
+}
+
 const App: React.FC = () => {
   const [isCaptureMode] = useState<boolean>(
     () => new URLSearchParams(window.location.search).get('capture') === '1'
@@ -46,6 +52,7 @@ const App: React.FC = () => {
   const [proposalQualityScore, setProposalQualityScore] = useState<number | null>(null);
   const [proposalQualityIssues, setProposalQualityIssues] = useState<string[]>([]);
   const [workflowStatus, setWorkflowStatus] = useState<'draft' | 'proposal' | 'applied'>('draft');
+  const [toolbarCommand, setToolbarCommand] = useState<EditorToolbarCommand | null>(null);
   const [preflightIssues, setPreflightIssues] = useState<PreflightIssue[]>([]);
   const [preflightOptions, setPreflightOptions] = useState<Required<Pick<
     PreflightOptions,
@@ -177,6 +184,14 @@ const App: React.FC = () => {
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
+    });
+  };
+
+  const issueEditorCommand = (command: string, value?: string) => {
+    setToolbarCommand({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      command,
+      value,
     });
   };
 
@@ -591,8 +606,94 @@ ${customPrompt || ''}`;
           className="print-area flex-1 overflow-y-auto transition-all duration-300 print:mr-0"
           style={{ marginRight: isAIOpen ? `${aiPanelWidth}px` : 0 }}
         >
-          <div className="no-print sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200 px-3 py-1 text-xs text-gray-600">
-            {workflowStatus === 'proposal' ? 'Stav: návrh změn připraven (Ctrl+Enter = aplikovat, Esc = zrušit)' : workflowStatus === 'applied' ? 'Stav: změny aplikovány' : 'Stav: draft'}
+          <div className="no-print sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-gray-200 px-3 py-1 flex items-center gap-3 min-h-9">
+            <div className="text-xs text-gray-600 whitespace-nowrap">
+              {workflowStatus === 'proposal' ? 'Stav: návrh změn připraven (Ctrl+Enter = aplikovat, Esc = zrušit)' : workflowStatus === 'applied' ? 'Stav: změny aplikovány' : 'Stav: draft'}
+            </div>
+            <div className="flex items-center gap-1 overflow-x-auto ml-auto">
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('formatBlock', '<p>')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              >
+                Odstavec
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('formatBlock', '<h1>')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              >
+                H1
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('formatBlock', '<h2>')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              >
+                H2
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('formatBlock', '<h3>')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              >
+                H3
+              </button>
+              <span className="mx-1 h-5 w-px bg-gray-300 shrink-0" />
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('bold')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 font-semibold shrink-0"
+              >
+                B
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('italic')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 italic shrink-0"
+              >
+                I
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('underline')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 underline shrink-0"
+              >
+                U
+              </button>
+              <span className="mx-1 h-5 w-px bg-gray-300 shrink-0" />
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('insertUnorderedList')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              >
+                Odrážky
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('insertOrderedList')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              >
+                Číslování
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => issueEditorCommand('removeFormat')}
+                className="px-2 py-1 text-xs rounded border border-gray-300 bg-white hover:bg-gray-50 shrink-0"
+              >
+                Vyčistit
+              </button>
+            </div>
           </div>
           <PagedA4Preview
             html={content}
@@ -600,6 +701,7 @@ ${customPrompt || ''}`;
             policy={DEFAULT_PAGED_LAYOUT_POLICY}
             editable={!isLoading}
             onChangeHtml={handleEditorContentChange}
+            toolbarCommand={toolbarCommand}
           />
         </div>
 
